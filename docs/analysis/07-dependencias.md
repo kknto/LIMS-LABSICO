@@ -1,0 +1,100 @@
+<!-- AUTO-GENERADO por tools/analyze_project.py. NO editar a mano. -->
+# Dependencias
+
+Generado: 2026-08-19T17:26:00-05:00  
+Regenerar con: `python tools/analyze_project.py --all --report`
+
+---
+
+## Dependencias
+
+### Python (`requirements.txt`)
+
+- `fastapi>=0.115`
+- `uvicorn[standard]>=0.30`
+- `sqlalchemy>=2.0`
+- `pydantic>=2.7`
+- `pytest>=8.0`
+- `httpx>=0.27`
+- `segno>=1.6`
+- `reportlab>=4.0`
+- `python-multipart>=0.0.9`
+
+### Node (`package.json`)
+
+- `@playwright/test@^1.62.1`
+
+| Script | Comando |
+|---|---|
+| `test:ui` | `playwright test ./tests/ui_add_specimen.spec.js ./tests/ui_muestreo.spec.js ./tests/ui_ensayes.spec.js ./tests/ui_cierre_muestra.spec.js --reporter=list` |
+
+### Imports Python por módulo
+
+- `app/api.py` → `database`, `fastapi`, `routers`, `sqlalchemy.orm`
+- `app/database.py` → `os`, `pathlib`, `sqlalchemy`, `sqlalchemy.orm`
+- `app/main.py` → `api`, `contextlib`, `database`, `fastapi`, `fastapi.middleware.cors`, `fastapi.responses`, `fastapi.staticfiles`, `migrations`
+- `app/migrations.py` → `sqlalchemy`, `sqlalchemy.engine`
+- `app/models.py` → `database`, `enum`, `sqlalchemy`, `sqlalchemy.orm`, `uuid`
+- `app/routers/catalogs.py` → `database`, `datetime`, `deps`, `fastapi`, `io`, `json`, `os`, `segno`
+- `app/routers/deps.py` → `database`, `fastapi`, `io`, `os`, `segno`, `services`, `sqlalchemy`, `sqlalchemy.orm`
+- `app/routers/ensayes.py` → `database`, `deps`, `fastapi`, `fastapi.responses`, `os`, `services`, `sqlalchemy`, `sqlalchemy.orm`
+- `app/routers/imports.py` → `database`, `datetime`, `deps`, `fastapi`, `io`, `json`, `os`, `segno`
+- `app/routers/inventory.py` → `database`, `datetime`, `deps`, `fastapi`, `io`, `json`, `os`, `segno`
+- `app/routers/reports.py` → `database`, `datetime`, `deps`, `fastapi`, `io`, `json`, `os`, `segno`
+- `app/routers/samples.py` → `database`, `datetime`, `deps`, `fastapi`, `io`, `json`, `os`, `segno`
+- `app/routers/specimen.py` → `database`, `datetime`, `deps`, `fastapi`, `io`, `json`, `os`, `segno`
+- `app/routers/sync.py` → `database`, `datetime`, `deps`, `fastapi`, `io`, `json`, `os`, `segno`
+- `app/schemas/__init__.py` → `catalogos`, `muestras`
+- `app/schemas/base.py` → `pydantic`, `re`
+- `app/schemas/catalogos.py` → `base`, `datetime`, `pydantic`, `typing`
+- `app/schemas/muestras.py` → `pydantic`, `typing`
+- `app/services/__init__.py` → `base`, `catalogos`, `ensayes`, `equipos`, `importaciones`, `inventario`, `muestras`, `reportes`
+- `app/services/base.py` → `csv`, `datetime`, `decimal`, `fastapi`, `hashlib`, `io`, `json`, `math`
+- `app/services/catalogos.py` → `base`, `csv`, `datetime`, `decimal`, `fastapi`, `hashlib`, `io`, `json`
+- `app/services/ensayes.py` → `base`, `datetime`, `decimal`, `muestras`, `sqlalchemy`, `sqlalchemy.orm`
+- `app/services/equipos.py` → `base`, `csv`, `datetime`, `decimal`, `fastapi`, `hashlib`, `io`, `json`
+- `app/services/importaciones.py` → `base`, `csv`, `datetime`, `decimal`, `fastapi`, `hashlib`, `inventario`, `io`
+- `app/services/inventario.py` → `base`, `csv`, `datetime`, `decimal`, `fastapi`, `hashlib`, `io`, `json`
+- `app/services/muestras.py` → `base`, `catalogos`, `csv`, `datetime`, `decimal`, `equipos`, `fastapi`, `hashlib`
+- `app/services/reportes.py` → `PIL`, `base`, `catalogos`, `csv`, `datetime`, `decimal`, `fastapi`, `hashlib`
+- `app/services/seed.py` → `base`, `csv`, `datetime`, `decimal`, `fastapi`, `hashlib`, `io`, `json`
+- `tests/conftest.py` → `app.database`, `app.main`, `app.services`, `fastapi.testclient`, `os`, `pathlib`, `pytest`, `sys`
+- `tests/test_ensayes.py` → `app`, `app.database`, `hashlib`, `sqlalchemy`, `test_lims_flow`
+- `tests/test_lims_flow.py` → `app`, `app.database`, `datetime`, `sqlalchemy`
+- `tests/test_remision_reuse.py` → `app`, `app.database`, `sqlalchemy`
+- `tools/analyze_project.py` → `__future__`, `analyzers.base`, `argparse`, `datetime`, `importlib`, `json`, `pathlib`, `pkgutil`
+- `tools/analyzers/base.py` → `__future__`, `datetime`, `hashlib`, `json`, `pathlib`
+- `tools/analyzers/deps.py` → `__future__`, `ast`, `base`, `json`, `re`
+- `tools/analyzers/diff.py` → `__future__`, `base`
+- `tools/analyzers/frontend.py` → `__future__`, `base`, `re`
+- `tools/analyzers/lint.py` → `__future__`, `ast`, `base`, `collections`, `re`
+- `tools/analyzers/models.py` → `__future__`, `ast`, `base`, `collections`
+- `tools/analyzers/routes.py` → `__future__`, `ast`, `base`
+- `tools/analyzers/services.py` → `__future__`, `ast`, `base`
+- `tools/analyzers/structure.py` → `__future__`, `base`, `collections`
+- `tools/analyzers/sync.py` → `__future__`, `base`, `re`
+- `tools/analyzers/tests.py` → `__future__`, `ast`, `base`, `re`
+- `tools/analyzers/todos.py` → `__future__`, `base`, `re`
+
+### Imports JS por módulo
+
+- `web/app.js` → `./js/api.js`, `./js/dom.js`, `./js/catalogos.js`, `./js/muestreo.js`, `./js/inventario.js`, `./js/rupturas.js`, `./js/ensayes.js`, `./js/migracion.js`
+- `web/js/catalogos.js` → `./dom.js`, `./muestreo.js`, `./records.js`, `./shared/state.js`, `./shared/ui.js`, `./store.js`, `./toast.js`
+- `web/js/ensayes.js` → `./shared/state.js`, `./api.js`, `./dom.js`, `./toast.js`
+- `web/js/inventario.js` → `./shared/state.js`, `./shared/sync.js`, `./dom.js`, `./shared/ui.js`, `./toast.js`
+- `web/js/migracion.js` → `./shared/state.js`, `./shared/sync.js`, `./api.js`, `./dom.js`, `./shared/ui.js`, `./toast.js`, `./trazabilidad.js`
+- `web/js/muestreo/build.js` → `../dom.js`, `../shared/state.js`, `../records.js`, `../store.js`, `../catalogos.js`, `./validacion.js`, `./especimenes.js`, `./evidencia.js`
+- `web/js/muestreo/draft.js` → `../dom.js`, `../shared/state.js`, `./especimenes.js`
+- `web/js/muestreo/especimenes.js` → `../dom.js`, `../shared/state.js`, `../shared/sync.js`, `./resumen.js`
+- `web/js/muestreo/evidencia.js` → `../dom.js`, `../shared/state.js`, `../toast.js`, `./validacion.js`, `./draft.js`
+- `web/js/muestreo/reset.js` → `../dom.js`, `../shared/state.js`, `../catalogos.js`, `./especimenes.js`, `./resumen.js`
+- `web/js/muestreo/resumen.js` → `../dom.js`, `../shared/state.js`, `../shared/ui.js`, `../store.js`, `./especimenes.js`, `./validacion.js`
+- `web/js/muestreo/validacion.js` → `../dom.js`, `../shared/state.js`, `./especimenes.js`
+- `web/js/operacion.js` → `./dom.js`
+- `web/js/rupturas.js` → `./shared/state.js`, `./api.js`, `./dom.js`, `./shared/ui.js`, `./toast.js`
+- `web/js/shared/state.js` → `../records.js`
+- `web/js/shared/sync.js` → `../api.js`, `../dom.js`, `../catalogos.js`, `../muestreo.js`, `../inventario.js`, `../tablero.js`, `../operacion.js`, `./state.js`
+- `web/js/shared/ui.js` → `../dom.js`
+- `web/js/tablero.js` → `./shared/state.js`, `./shared/sync.js`, `./api.js`, `./dom.js`, `./shared/ui.js`, `./store.js`, `./toast.js`
+- `web/js/toast.js` → `./dom.js`
+- `web/js/trazabilidad.js` → `./shared/state.js`, `./api.js`, `./dom.js`, `./toast.js`

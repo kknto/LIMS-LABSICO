@@ -1,0 +1,16 @@
+@import url("/styles/base.css");
+@import url("/styles/layout.css");
+@import url("/styles/forms.css");
+@import url("/styles/muestreo/stepper.css");
+@import url("/styles/muestreo/panels.css");
+@import url("/styles/muestreo/specimens.css");
+@import url("/styles/muestreo/evidence.css");
+@import url("/styles/muestreo/draft.css");
+@import url("/styles/inventario.css");
+@import url("/styles/operacion.css");
+@import url("/styles/tablero.css");
+@import url("/styles/trazabilidad.css");
+@import url("/styles/rupturas.css");
+@import url("/styles/ensayes.css");
+@import url("/styles/migracion.css");
+@import url("/styles/responsive.css");

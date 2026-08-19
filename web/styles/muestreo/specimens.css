@@ -1,0 +1,96 @@
+.specimen-panel .panel-body {
+  display: grid;
+  gap: var(--space-3);
+}
+
+#specimens {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.specimen-row {
+  align-items: start;
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: 1fr 0.9fr 1.3fr 44px;
+  padding: var(--space-3);
+  transition: box-shadow var(--transition), border-color var(--transition);
+}
+
+.specimen-row::before {
+  color: var(--color-muted);
+  content: "Especimen";
+  font-size: 11px;
+  font-weight: 800;
+  grid-column: 1 / -1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.specimen-row.is-assigned {
+  border-color: #a7d3bd;
+}
+
+.age-field {
+  display: grid;
+  gap: 5px;
+}
+
+.age-chips {
+  display: flex;
+  gap: 4px;
+}
+
+.age-chip {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 800;
+  margin: 0;
+  min-height: 30px;
+  padding: 2px 10px;
+}
+
+.age-chip.is-active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+.specimen-row .remove {
+  align-self: end;
+  background: transparent;
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-danger);
+  margin: 0;
+  min-height: var(--control-h);
+  padding: 0;
+}
+
+.specimen-row .remove:hover {
+  background: var(--color-danger);
+  color: #fff;
+}
+
+.specimen-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.specimen-actions button {
+  margin: 0;
+}
+
+.notice {
+  background: var(--color-warn-soft);
+  border: 1px solid #d8b75f;
+  border-radius: var(--radius-sm);
+  color: #5a3b2f;
+  font-size: 13px;
+  margin: 0;
+  padding: var(--space-3);
+}

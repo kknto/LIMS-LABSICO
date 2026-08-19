@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#255c55" />
+    <link rel="icon" href="data:," />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="stylesheet" href="/styles.css?v=visual-3" />
+    <title>LIMS Concreto</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand-block">
+        <span class="eyebrow">LABSICO</span>
+        <h1>Control de concreto</h1>
+      </div>
+      <div class="topbar-actions">
+        <span id="netStatus" class="status-pill info">Verificando red</span>
+        <span id="topPendingStatus" class="status-pill neutral">0 pendientes</span>
+        <button id="syncBtn" class="primary-action" type="button" title="Sincronizar pendientes">Sincronizar</button>
+      </div>
+    </header>
+    <div id="toastHost" class="toast-host" aria-live="polite" aria-atomic="true"></div>
+
+    <main class="shell app-shell">
+      <nav class="tabs app-nav" aria-label="Modulos">
+        <button class="tab-btn active" type="button" data-tab="muestreo">Muestreo</button>
+        <button class="tab-btn" type="button" data-tab="inventario">Inventario</button>
+        <button class="tab-btn" type="button" data-tab="dashboard">Tablero</button>
+        <button class="tab-btn" type="button" data-tab="trazabilidad">Trazabilidad</button>
+        <button class="tab-btn" type="button" data-tab="rupturas">Rupturas</button>
+        <button class="tab-btn" type="button" data-tab="ensayes">Ensayes</button>
+        <button class="tab-btn" type="button" data-tab="migracion">Migracion</button>
+      </nav>
+
+      <section id="tab-muestreo" class="tab-panel active">
+        <div class="section-head page-head">
+          <div>
+            <span class="eyebrow">Hoja de campo</span>
+            <h2>Muestreo de concreto fresco</h2>
+          </div>
+          <div class="context-stack">
+            <span id="muestreoStatus" class="status-pill warn">Captura incompleta</span>
+          </div>
+        </div>
+
+        <div id="draftBanner" class="draft-banner" hidden>
+          <div class="draft-banner-info">
+            <strong>Borrador recuperado</strong>
+            <span id="draftBannerDate" class="muted"></span>
+          </div>
+          <button id="discardDraftBtn" type="button">Descartar borrador</button>
+        </div>
+
+        <nav id="muestreoStepper" class="stepper" aria-label="Progreso de captura">
+          <button type="button" class="step is-current" data-step="section-identidad"><span class="step-num">1</span><span class="step-label">Cliente</span></button>
+          <button type="button" class="step" data-step="section-remision"><span class="step-num">2</span><span class="step-label">Remision</span></button>
+          <button type="button" class="step" data-step="section-fresco"><span class="step-num">3</span><span class="step-label">Fresco</span></button>
+          <button type="button" class="step" data-step="section-tiempos"><span class="step-num">4</span><span class="step-label">Tiempos</span></button>
+          <button type="button" class="step" data-step="section-especimenes"><span class="step-num">5</span><span class="step-label">Especimenes</span></button>
+          <button type="button" class="step" data-step="section-evidencia"><span class="step-num">6</span><span class="step-label">Cierre</span></button>
+          <div class="stepper-track" aria-hidden="true"><span id="stepperProgress" class="stepper-progress"></span></div>
+        </nav>
+
+        <div id="sampleSummary" class="summary-strip" aria-label="Resumen de muestreo">
+          <div><span>Cliente</span><strong id="summaryCliente">Sin cliente</strong></div>
+          <div><span>Obra</span><strong id="summaryObra">Sin obra</strong></div>
+          <div><span>Remision</span><strong id="summaryRemision">Sin remision</strong></div>
+          <div><span>Especimenes</span><strong id="summarySpecimens">0</strong></div>
+          <div><span>Moldes</span><strong id="summaryMolds">0 asignados</strong></div>
+          <div><span>Pendientes</span><strong id="summaryQueue">0</strong></div>
+        </div>
+
+        <div id="lastSampleConfirmation" class="last-sample-banner" hidden>
+          <div class="last-sample-info">
+            <strong>Muestra guardada</strong>
+            <span id="lastSampleFolio"></span>
+            <span id="lastSampleCodigo" class="muted"></span>
+          </div>
+          <div class="row-actions">
+            <button id="printLastSampleLabels" type="button">Etiquetas QR</button>
+            <button id="dismissLastSampleBtn" class="secondary" type="button">Cerrar</button>
+          </div>
+        </div>
+
+        <form id="sampleForm" novalidate>
+          <section id="section-identidad" class="workflow-panel" data-state="pending">
+            <button type="button" class="panel-toggle" aria-expanded="true" aria-controls="section-identidad-body">
+              <span class="step-index">1</span>
+              <span class="panel-title-text"><span class="panel-title-main">Cliente / Obra / Tecnico</span><span class="panel-title-sub">Responsables y ubicacion de la obra</span></span>
+              <span class="section-state">Incompleto</span>
+              <span class="chevron" aria-hidden="true"></span>
+            </button>
+            <div id="section-identidad-body" class="panel-body">
+              <div class="grid">
+                <div class="catalog-field">
+                  <label for="clienteSearch">Cliente</label>
+                  <input id="clienteSearch" name="cliente_search" placeholder="Buscar o escribir cliente" autocomplete="off" />
+                  <select id="clienteSelect" aria-label="Cliente"></select>
+                  <div class="mini-actions">
+                    <button id="newClienteBtn" type="button">Nuevo</button>
+                    <button id="editClienteBtn" type="button">Editar</button>
+                    <button id="deleteClienteBtn" class="danger" type="button">Baja</button>
+                  </div>
+                  <span id="clientSyncStatus" class="local-status">catalogo</span>
+                </div>
+                <div class="catalog-field">
+                  <label for="obraSearch">Obra</label>
+                  <input id="obraSearch" name="obra_search" placeholder="Buscar o escribir obra" autocomplete="off" />
+                  <select id="obraSelect" aria-label="Obra"></select>
+                  <div class="mini-actions">
+                    <button id="newObraBtn" type="button">Nueva</button>
+                    <button id="editObraBtn" type="button">Editar</button>
+                    <button id="deleteObraBtn" class="danger" type="button">Baja</button>
+                  </div>
+                  <span id="obraSyncStatus" class="local-status">catalogo</span>
+                </div>
+                <div class="catalog-field">
+                  <label for="personalSearch">Laboratorista</label>
+                  <input id="personalSearch" name="personal_search" placeholder="Buscar o escribir tecnico" autocomplete="off" />
+                  <select id="personalSelect" aria-label="Laboratorista"></select>
+                  <div class="mini-actions">
+                    <button id="newPersonalBtn" type="button">Nuevo</button>
+                    <button id="editPersonalBtn" type="button">Editar</button>
+                    <button id="deletePersonalBtn" class="danger" type="button">Baja</button>
+                  </div>
+                  <span id="personalSyncStatus" class="local-status">catalogo</span>
+                </div>
+                <label for="localizacion">Localizacion <input id="localizacion" name="localizacion" placeholder="Ciudad, estado" /></label>
+                <label for="elemento">Elemento <input id="elemento" name="elemento" required placeholder="Columna, Losa, Viga..." /></label>
+                <label for="residente">Residente (opcional) <input id="residente" name="residente" placeholder="Nombre del residente" /></label>
+              </div>
+            </div>
+          </section>
+
+          <section id="section-remision" class="workflow-panel" data-state="pending">
+            <button type="button" class="panel-toggle" aria-expanded="true" aria-controls="section-remision-body">
+              <span class="step-index">2</span>
+              <span class="panel-title-text"><span class="panel-title-main">Remision / Suministro</span><span class="panel-title-sub">Origen del concreto y fecha de muestreo</span></span>
+              <span class="section-state">Incompleto</span>
+              <span class="chevron" aria-hidden="true"></span>
+            </button>
+            <div id="section-remision-body" class="panel-body">
+              <div class="grid">
+                <label class="now-field">
+                  <span>Fecha de muestreo</span>
+                  <span class="now-wrap"><input name="fecha_muestreo" type="datetime-local" required /><button type="button" class="now-btn" data-now="fecha_muestreo">Ahora</button></span>
+                </label>
+                <label>Concretera <input name="concretera" placeholder="Nombre de la concretera" /></label>
+                <div class="catalog-field">
+                  <label for="remisionSearch">Remision</label>
+                  <input id="remisionSearch" name="remision_search" placeholder="Buscar o escribir remision" autocomplete="off" />
+                  <select id="remisionSelect" aria-label="Remision"></select>
+                  <div class="mini-actions">
+                    <button id="newRemisionBtn" type="button">Nueva</button>
+                    <button id="editRemisionBtn" type="button">Editar</button>
+                    <button id="deleteRemisionBtn" class="danger" type="button">Anular</button>
+                  </div>
+                  <span id="remisionSyncStatus" class="local-status">catalogo</span>
+                </div>
+                <label>Camion <input name="camion" placeholder="Placas o identificador" /></label>
+                <label>Volumen m3 <input name="volumen_m3" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" /></label>
+              </div>
+            </div>
+          </section>
+
+          <section id="section-fresco" class="workflow-panel" data-state="ready">
+            <button type="button" class="panel-toggle" aria-expanded="true" aria-controls="section-fresco-body">
+              <span class="step-index">3</span>
+              <span class="panel-title-text"><span class="panel-title-main">Concreto fresco</span><span class="panel-title-sub">Especificacion y resultados medidos</span></span>
+              <span class="section-state">Completo</span>
+              <span class="chevron" aria-hidden="true"></span>
+            </button>
+            <div id="section-fresco-body" class="panel-body">
+              <div class="grid fresco-grid">
+                <div class="field-group">
+                  <h4 class="field-group-title">Especificacion</h4>
+                  <label>f'c kg/cm2 <input name="resistencia_diseno_kg_cm2" type="number" step="1" min="1" inputmode="numeric" placeholder="250" /></label>
+                  <label>TMA mm <input name="tma_mm" type="number" step="1" min="1" inputmode="numeric" placeholder="19" /></label>
+                  <label>Rev. nominal cm <input name="revenimiento_nominal_cm" type="number" step="0.5" min="0" inputmode="decimal" placeholder="12" /></label>
+                  <label>Tolerancia cm <input name="revenimiento_tolerancia_cm" type="number" step="0.5" min="0" inputmode="decimal" placeholder="2.5" /></label>
+                  <label>Contenido de aire % <input name="contenido_aire_pct" type="number" step="0.1" min="0" max="15" inputmode="decimal" placeholder="0" /></label>
+                  <label>Cemento <input name="cemento" placeholder="Tipo / marca" /></label>
+                  <label>Tipo de concreto <input name="tipo_concreto" placeholder="Normal / premezclado" /></label>
+                </div>
+                <div class="field-group">
+                  <h4 class="field-group-title">Resultados medidos</h4>
+                  <label>Rev. obtenido cm <input name="revenimiento_obtenido_cm" type="number" step="0.5" min="0" inputmode="decimal" placeholder="12" /></label>
+                  <label>Temp. ambiente C <input name="temperatura_ambiente_c" type="number" step="0.1" min="0" max="60" inputmode="decimal" placeholder="30" /></label>
+                  <label>Temp. concreto C <input name="temperatura_concreto_c" type="number" step="0.1" min="0" max="60" inputmode="decimal" placeholder="29" /></label>
+                </div>
+              </div>
+              <p id="frescoAlert" class="field-alert" hidden></p>
+            </div>
+          </section>
+
+          <section id="section-tiempos" class="workflow-panel" data-state="ready">
+            <button type="button" class="panel-toggle" aria-expanded="true" aria-controls="section-tiempos-body">
+              <span class="step-index">4</span>
+              <span class="panel-title-text"><span class="panel-title-main">Tiempos</span><span class="panel-title-sub">Logistica de traslado y descarga (opcional)</span></span>
+              <span class="section-state">Opcional</span>
+              <span class="chevron" aria-hidden="true"></span>
+            </button>
+            <div id="section-tiempos-body" class="panel-body">
+              <div class="grid tiempos-grid">
+                <div class="time-field">
+                  <label for="salida_planta">Salida planta</label>
+                  <span class="now-wrap"><input id="salida_planta" name="salida_planta" type="datetime-local" /><button type="button" class="now-btn" data-now="salida_planta">Ahora</button></span>
+                </div>
+                <div class="time-field">
+                  <label for="llegada_obra">Llegada obra</label>
+                  <span class="now-wrap"><input id="llegada_obra" name="llegada_obra" type="datetime-local" /><button type="button" class="now-btn" data-now="llegada_obra">Ahora</button></span>
+                </div>
+                <div class="time-field">
+                  <label for="inicio_descarga">Inicio descarga</label>
+                  <span class="now-wrap"><input id="inicio_descarga" name="inicio_descarga" type="datetime-local" /><button type="button" class="now-btn" data-now="inicio_descarga">Ahora</button></span>
+                </div>
+                <div class="time-field">
+                  <label for="fin_descarga">Fin descarga</label>
+                  <span class="now-wrap"><input id="fin_descarga" name="fin_descarga" type="datetime-local" /><button type="button" class="now-btn" data-now="fin_descarga">Ahora</button></span>
+                </div>
+              </div>
+              <div id="tiemposSummary" class="tiempos-summary" aria-live="polite"></div>
+            </div>
+          </section>
+
+          <section id="section-especimenes" class="workflow-panel specimen-panel" data-state="pending">
+            <button type="button" class="panel-toggle" aria-expanded="true" aria-controls="section-especimenes-body">
+              <span class="step-index">5</span>
+              <span class="panel-title-text"><span class="panel-title-main">Especimenes y moldes fisicos</span><span class="panel-title-sub">Cilindros a elaborar y su molde asignado</span></span>
+              <span class="section-state">Incompleto</span>
+              <span class="chevron" aria-hidden="true"></span>
+            </button>
+            <div id="section-especimenes-body" class="panel-body">
+              <p id="inventoryNotice" class="notice" hidden></p>
+              <div id="specimens"></div>
+              <div class="specimen-actions">
+                <button id="addSpecimenBtn" type="button">Agregar especimen</button>
+              </div>
+            </div>
+          </section>
+
+          <section id="section-evidencia" class="workflow-panel evidence-panel" data-state="ready">
+            <button type="button" class="panel-toggle" aria-expanded="true" aria-controls="section-evidencia-body">
+              <span class="step-index">6</span>
+              <span class="panel-title-text"><span class="panel-title-main">Evidencia, firmas y cierre</span><span class="panel-title-sub">Foto, firmas y revision antes de cerrar</span></span>
+              <span class="section-state">Listo</span>
+              <span class="chevron" aria-hidden="true"></span>
+            </button>
+            <div id="section-evidencia-body" class="panel-body">
+              <div class="grid evidence-grid">
+                <div class="evidence-card">
+                  <label for="photoInput">Foto de campo</label>
+                  <input id="photoInput" type="file" accept="image/*" capture="environment" />
+                  <input name="foto" type="hidden" />
+                  <div id="photoPreview" class="evidence-preview">Sin foto</div>
+                  <span id="photoStatus" class="local-status">pendiente</span>
+                </div>
+                <div class="evidence-card">
+                  <span>Firma residente</span>
+                  <canvas id="residentSignatureCanvas" class="signature-pad" width="420" height="150"></canvas>
+                  <input name="firma_residente" type="hidden" />
+                  <div class="mini-actions">
+                    <button id="clearResidentSignatureBtn" class="secondary" type="button">Limpiar</button>
+                  </div>
+                  <span id="residentSignatureStatus" class="local-status">pendiente</span>
+                </div>
+                <div class="evidence-card">
+                  <span>Firma laboratorista</span>
+                  <canvas id="labSignatureCanvas" class="signature-pad" width="420" height="150"></canvas>
+                  <input name="firma_laboratorista" type="hidden" />
+                  <div class="mini-actions">
+                    <button id="clearLabSignatureBtn" class="secondary" type="button">Limpiar</button>
+                  </div>
+                  <span id="labSignatureStatus" class="local-status">pendiente</span>
+                </div>
+              </div>
+              <label for="observaciones">Observaciones <textarea id="observaciones" name="observaciones" rows="3"></textarea></label>
+              <div id="closeChecklist" class="close-checklist" aria-label="Revision antes del cierre"></div>
+              <div class="form-footer">
+                <span id="closeReadiness" class="status-pill warn">Revise datos pendientes</span>
+                <button type="submit">Cerrar muestra local</button>
+              </div>
+            </div>
+          </section>
+        </form>
+      </section>
+
+      <dialog id="clienteDialog" class="catalog-dialog">
+        <form id="clienteForm" method="dialog">
+          <h3>Cliente</h3>
+          <input name="id" type="hidden" />
+          <input name="local_id" type="hidden" />
+          <div class="grid compact">
+            <label>Codigo <input name="codigo" /></label>
+            <label>Razon social <input name="razon_social" required /></label>
+            <label>RFC <input name="rfc" /></label>
+            <label>Contacto <input name="contacto_nombre" /></label>
+            <label>Telefono <input name="contacto_telefono" type="tel" inputmode="tel" maxlength="30" pattern="[0-9+() .-]{7,30}" title="Solo digitos y separadores: +, espacio, guion y parentesis" /></label>
+            <label>Email <input name="contacto_email" type="email" /></label>
+          </div>
+          <label>Direccion <textarea name="direccion" rows="2"></textarea></label>
+          <div class="dialog-actions">
+            <button type="submit">Guardar cliente</button>
+            <button id="cancelClienteBtn" class="secondary" type="button">Cancelar</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="obraDialog" class="catalog-dialog">
+        <form id="obraForm" method="dialog">
+          <h3>Obra</h3>
+          <input name="id" type="hidden" />
+          <input name="local_id" type="hidden" />
+          <div class="grid compact">
+            <label>Codigo <input name="codigo" /></label>
+            <label>Nombre <input name="nombre" required /></label>
+            <label>Procedencia <input name="procedencia_default" /></label>
+          </div>
+          <label>Localizacion <textarea name="localizacion" rows="2"></textarea></label>
+          <div class="dialog-actions">
+            <button type="submit">Guardar obra</button>
+            <button id="cancelObraBtn" class="secondary" type="button">Cancelar</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="personalDialog" class="catalog-dialog">
+        <form id="personalForm" method="dialog">
+          <h3>Empleado</h3>
+          <input name="id" type="hidden" />
+          <input name="local_id" type="hidden" />
+          <div class="grid compact">
+            <label>Nombre <input name="nombre" required /></label>
+            <label>Rol
+              <select name="rol">
+                <option value="laboratorista_campo">Laboratorista de campo</option>
+                <option value="tecnico_laboratorio">Tecnico de laboratorio</option>
+              </select>
+            </label>
+            <label>Email <input name="email" type="email" /></label>
+            <label>Telefono <input name="telefono" type="tel" inputmode="tel" maxlength="30" pattern="[0-9+() .-]{7,30}" title="Solo digitos y separadores: +, espacio, guion y parentesis" /></label>
+            <label>Acreditacion <input name="numero_acreditacion" /></label>
+            <label>Empresa <input name="empresa" /></label>
+          </div>
+          <div class="dialog-actions">
+            <button type="submit">Guardar empleado</button>
+            <button id="cancelPersonalBtn" class="secondary" type="button">Cancelar</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="remisionDialog" class="catalog-dialog">
+        <form id="remisionForm" method="dialog">
+          <h3>Remision</h3>
+          <input name="id" type="hidden" />
+          <input name="local_id" type="hidden" />
+          <div class="grid compact">
+            <label>Numero remision <input name="numero_remision" required /></label>
+            <label>Fecha colado <input name="fecha_colado" type="datetime-local" /></label>
+            <label>Concretera <input name="concretera_nombre" /></label>
+            <label>Camion <input name="camion" /></label>
+            <label>Volumen m3 <input name="volumen_m3" type="number" step="0.01" /></label>
+            <label>Estado
+              <select name="estado">
+                <option value="abierta">Abierta</option>
+                <option value="cerrada">Cerrada</option>
+              </select>
+            </label>
+          </div>
+          <label>Observaciones <textarea name="observaciones" rows="2"></textarea></label>
+          <div class="dialog-actions">
+            <button type="submit">Guardar remision</button>
+            <button id="cancelRemisionBtn" class="secondary" type="button">Cancelar</button>
+          </div>
+        </form>
+      </dialog>
+
+      <section id="tab-inventario" class="tab-panel">
+        <div class="section-head">
+          <h2>Inventario</h2>
+          <button id="newInventoryBtn" type="button">Nuevo elemento</button>
+        </div>
+        <div class="metrics inventory-metrics">
+          <div><strong id="metricDisponible">0</strong><span>Disponible</span></div>
+          <div><strong id="metricUso">0</strong><span>En uso</span></div>
+          <div><strong id="metricCurado">0</strong><span>En curado</span></div>
+          <div><strong id="metricMantenimiento">0</strong><span>Mantenimiento</span></div>
+          <div><strong id="metricCalVencida">0</strong><span>Cal. vencida</span></div>
+          <div><strong id="metricBaja">0</strong><span>Baja</span></div>
+        </div>
+
+        <div class="filters">
+          <label>Codigo <input id="inventorySearch" placeholder="Buscar codigo" /></label>
+          <label>Categoria
+            <select id="inventoryCategoryFilter">
+              <option value="">Todas</option>
+              <option value="molde_cilindro">Molde cilindro</option>
+              <option value="molde_viga">Molde viga</option>
+              <option value="herramienta">Herramienta</option>
+              <option value="equipo_auxiliar">Equipo auxiliar</option>
+              <option value="consumible">Consumible</option>
+            </select>
+          </label>
+          <label>Estado
+            <select id="inventoryStateFilter">
+              <option value="">Todos</option>
+              <option value="disponible">Disponible</option>
+              <option value="reservado_campo">Reservado campo</option>
+              <option value="en_uso">En uso</option>
+              <option value="en_curado">En curado</option>
+              <option value="en_limpieza">En limpieza</option>
+              <option value="mantenimiento">Mantenimiento</option>
+              <option value="baja">Baja</option>
+            </select>
+          </label>
+          <label>Calibracion
+            <select id="inventoryCalibrationFilter">
+              <option value="">Todas</option>
+              <option value="no_requiere">No requiere</option>
+              <option value="vigente">Vigente</option>
+              <option value="por_vencer">Por vencer</option>
+              <option value="vencida">Vencida</option>
+              <option value="sin_fecha">Sin fecha</option>
+            </select>
+          </label>
+        </div>
+
+        <form id="inventoryForm" class="inventory-form">
+          <input type="hidden" name="id" />
+          <div class="grid">
+            <label>Codigo <input name="codigo" required placeholder="E-15x30 101" /></label>
+            <label>Categoria
+              <select name="categoria" required>
+                <option value="molde_cilindro">Molde cilindro</option>
+                <option value="molde_viga">Molde viga</option>
+                <option value="herramienta">Herramienta</option>
+                <option value="equipo_auxiliar">Equipo auxiliar</option>
+                <option value="consumible">Consumible</option>
+              </select>
+            </label>
+            <label>Tipo de molde <select name="tipo_molde_codigo"></select></label>
+            <label>Ubicacion <select name="ubicacion_codigo"></select></label>
+            <label>Estado
+              <select name="estado">
+                <option value="disponible">Disponible</option>
+                <option value="reservado_campo">Reservado campo</option>
+                <option value="en_uso">En uso</option>
+                <option value="en_curado">En curado</option>
+                <option value="en_limpieza">En limpieza</option>
+                <option value="mantenimiento">Mantenimiento</option>
+                <option value="baja">Baja</option>
+              </select>
+            </label>
+            <label>Condicion
+              <select name="condicion">
+                <option value="bueno">Bueno</option>
+                <option value="requiere_revision">Requiere revision</option>
+                <option value="danado">Danado</option>
+              </select>
+            </label>
+            <label class="checkline"><input name="requiere_calibracion" type="checkbox" /> Requiere calibracion</label>
+            <label>Ultima calibracion <input name="fecha_ultima_calibracion" type="date" /></label>
+            <label>Vence calibracion <input name="fecha_vencimiento_calibracion" type="date" /></label>
+            <label>Intervalo dias <input name="intervalo_calibracion_dias" type="number" min="1" /></label>
+            <label>Proveedor <input name="proveedor_calibracion" /></label>
+            <label>Certificado URL <input name="certificado_url" /></label>
+          </div>
+          <label>Observaciones <textarea name="observaciones" rows="2"></textarea></label>
+          <div class="actions">
+            <button type="submit">Guardar inventario</button>
+            <button id="cancelInventoryEditBtn" class="secondary" type="button">Cancelar edicion</button>
+          </div>
+        </form>
+
+        <form id="maintenanceForm" class="inventory-form compact-form">
+          <h3>Mantenimiento / calibracion</h3>
+          <div class="grid">
+            <label>Elemento <select name="inventario_item_id" required></select></label>
+            <label>Tipo
+              <select name="tipo">
+                <option value="preventivo">Preventivo</option>
+                <option value="correctivo">Correctivo</option>
+                <option value="limpieza">Limpieza</option>
+                <option value="revision">Revision</option>
+                <option value="calibracion">Calibracion</option>
+              </select>
+            </label>
+            <label>Fecha programada <input name="fecha_programada" type="date" /></label>
+            <label>Proveedor <input name="proveedor" /></label>
+            <label>Certificado URL <input name="certificado_url" /></label>
+            <label>Vence calibracion <input name="fecha_vencimiento_calibracion" type="date" /></label>
+            <label>Estado final
+              <select name="estado_inventario">
+                <option value="disponible">Disponible</option>
+                <option value="en_limpieza">En limpieza</option>
+                <option value="mantenimiento">Mantenimiento</option>
+                <option value="baja">Baja</option>
+              </select>
+            </label>
+            <label class="checkline"><input name="cerrar_ahora" type="checkbox" /> Cerrar ahora</label>
+          </div>
+          <label>Resultado / observaciones <textarea name="observaciones" rows="2"></textarea></label>
+          <button type="submit">Registrar actividad</button>
+        </form>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Codigo</th>
+                <th>Categoria</th>
+                <th>Estado</th>
+                <th>Condicion</th>
+                <th>Calibracion</th>
+                <th>Ubicacion</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-dashboard" class="tab-panel">
+        <div class="module-head">
+          <div>
+            <span class="eyebrow">Operacion</span>
+            <h2>Tablero</h2>
+          </div>
+          <span class="status-pill info">Resumen diario</span>
+        </div>
+        <section class="operation-panel operation-dashboard">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Tablero operativo</span>
+              <h3>Hoy</h3>
+            </div>
+            <div class="row-actions">
+              <button id="refreshOperationSummaryBtn" type="button">Actualizar</button>
+              <button id="operationSyncBtn" class="secondary" type="button">Sincronizar</button>
+            </div>
+          </div>
+          <div class="metrics dashboard-metrics">
+            <button type="button" data-dashboard-action="muestras"><strong id="dashboardSamplesToday">0</strong><span>Muestras hoy</span></button>
+            <button type="button" data-dashboard-action="offline"><strong id="dashboardOfflinePending">0</strong><span>Pendientes offline</span></button>
+            <button type="button" data-dashboard-action="recibir"><strong id="dashboardToReceive">0</strong><span>Por recibir</span></button>
+            <button type="button" data-dashboard-action="rupturas"><strong id="dashboardToBreak">0</strong><span>Ensayar hoy</span></button>
+            <button type="button" data-dashboard-action="vencidos"><strong id="dashboardOverdue">0</strong><span>Vencidos</span></button>
+            <button type="button" data-dashboard-action="inventario"><strong id="dashboardInventoryCritical">0</strong><span>Inventario critico</span></button>
+          </div>
+        </section>
+        <div class="metrics dashboard-support-metrics">
+          <div><strong id="pendingCount">0</strong><span>Pendientes</span></div>
+          <div><strong id="sampleCount">0</strong><span>Servidor</span></div>
+          <div><strong id="alertCount">0</strong><span>Alertas</span></div>
+        </div>
+        <div class="split-layout">
+          <section class="operation-panel">
+            <div class="section-head">
+              <div>
+                <span class="eyebrow">Acciones</span>
+                <h3>Alertas operativas</h3>
+              </div>
+            </div>
+            <ul id="operationAlerts"></ul>
+          </section>
+          <section class="operation-panel">
+            <div class="section-head">
+              <div>
+                <span class="eyebrow">Inventario</span>
+                <h3>Alertas de inventario</h3>
+              </div>
+            </div>
+            <ul id="inventoryAlerts"></ul>
+          </section>
+        </div>
+        <div class="split-layout">
+          <section class="operation-panel">
+            <div class="section-head">
+              <div>
+                <span class="eyebrow">Offline</span>
+                <h3>Cola pendiente</h3>
+              </div>
+            </div>
+            <ul id="queueList"></ul>
+          </section>
+          <section class="operation-panel">
+            <div class="section-head">
+              <div>
+                <span class="eyebrow">Servidor</span>
+                <h3>Muestras sincronizadas</h3>
+              </div>
+            </div>
+            <ul id="serverSamples"></ul>
+          </section>
+        </div>
+      </section>
+
+      <section id="tab-trazabilidad" class="tab-panel">
+        <div class="module-head">
+          <div>
+            <span class="eyebrow">QR / Codigo</span>
+            <h2>Trazabilidad</h2>
+          </div>
+          <span class="status-pill info">Busqueda operativa</span>
+        </div>
+        <section class="operation-panel trace-module">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">QR / Codigo</span>
+              <h3>Trazabilidad</h3>
+            </div>
+            <div class="row-actions">
+              <button id="traceSearchBtn" type="button">Buscar</button>
+              <button id="traceCameraBtn" class="secondary" type="button">Camara</button>
+            </div>
+          </div>
+          <div class="trace-search">
+            <label>Buscar remision, muestra, especimen, QR o molde
+              <input id="traceSearchInput" placeholder="Ej. M-2026-000001-01-C01, REM-001, E-001 o token QR" autocomplete="off" />
+            </label>
+          </div>
+          <div id="traceResult" class="trace-result empty-state">Capture o escanee un codigo para consultar su trazabilidad.</div>
+        </section>
+      </section>
+
+      <section id="tab-rupturas" class="tab-panel">
+        <div class="module-head">
+          <div>
+            <span class="eyebrow">Agenda de laboratorio</span>
+            <h2>Rupturas</h2>
+          </div>
+          <span class="status-pill info">Diario y futuro</span>
+        </div>
+        <section class="operation-panel rupture-module">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Agenda de laboratorio</span>
+              <h3>Reporte de ruptura diaria</h3>
+            </div>
+            <div class="row-actions">
+              <button id="loadDailyBreakReportBtn" type="button">Consultar</button>
+              <button id="printDailyBreakReportBtn" type="button">Imprimir</button>
+              <button id="exportDailyBreakReportBtn" type="button">Exportar CSV</button>
+            </div>
+          </div>
+          <div class="filters daily-break-filters">
+            <label>Desde <input id="dailyBreakDate" type="date" /></label>
+            <label>Hasta <input id="dailyBreakEndDate" type="date" /></label>
+            <label class="checkline"><input id="dailyBreakIncludeOverdue" type="checkbox" checked /> Incluir vencidos</label>
+            <label class="checkline"><input id="dailyBreakIncludeTested" type="checkbox" /> Incluir ensayados</label>
+            <button id="dailyBreakNext30Btn" class="secondary" type="button">Proximos 30 dias</button>
+          </div>
+          <div class="metrics daily-break-metrics">
+            <div><strong id="dailyBreakTotal">0</strong><span>Total</span></div>
+            <div><strong id="dailyBreakOverdue">0</strong><span>Vencidos</span></div>
+            <div><strong id="dailyBreakReady">0</strong><span>Listos</span></div>
+            <div><strong id="dailyBreakCuring">0</strong><span>En curado</span></div>
+            <div><strong id="dailyBreakTested">0</strong><span>Ensayados</span></div>
+          </div>
+          <div class="table-wrap daily-break-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Especimen</th>
+                  <th>Remision</th>
+                  <th>Muestra</th>
+                  <th>Cliente</th>
+                  <th>Obra</th>
+                  <th>Elemento</th>
+                  <th>Edad</th>
+                  <th>Molde</th>
+                  <th>Ubicacion</th>
+                  <th>Programada</th>
+                  <th>Limite</th>
+                  <th>Estado</th>
+                  <th>QR</th>
+                </tr>
+              </thead>
+              <tbody id="dailyBreakReportTable"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="tab-ensayes" class="tab-panel">
+        <div class="module-head">
+          <div>
+            <span class="eyebrow">Reportes por muestra</span>
+            <h2>Ensayes</h2>
+          </div>
+          <span class="status-pill info">Informes INF</span>
+        </div>
+        <section class="operation-panel ensayes-module">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Laboratorio</span>
+              <h3>Informes de ensaye por muestra</h3>
+            </div>
+            <div class="row-actions">
+              <button id="newEnsayeReportBtn" type="button">Nuevo reporte</button>
+              <button id="refreshEnsayeReportsBtn" class="secondary" type="button">Actualizar</button>
+            </div>
+          </div>
+          <div id="ensayesList" class="ensayes-list empty-state">Sin reportes de ensaye registrados.</div>
+          <div id="ensayeDetail" hidden></div>
+        </section>
+
+        <dialog id="newEnsayeReportDialog" class="catalog-dialog">
+          <form id="newEnsayeReportForm" method="dialog">
+            <h3>Nuevo reporte de ensaye</h3>
+            <label>Muestra
+              <select id="ensayeSampleSelect" required></select>
+            </label>
+            <div class="dialog-actions">
+              <button type="submit">Crear reporte</button>
+              <button id="cancelNewEnsayeReportBtn" class="secondary" type="button">Cancelar</button>
+            </div>
+          </form>
+        </dialog>
+      </section>
+
+      <section id="tab-migracion" class="tab-panel">
+        <div class="module-head">
+          <div>
+            <span class="eyebrow">Datos historicos</span>
+            <h2>Migracion</h2>
+          </div>
+          <span class="status-pill warn">Previsualizacion obligatoria</span>
+        </div>
+        <section class="operation-panel migration-panel">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Datos historicos</span>
+              <h3>Migracion CSV</h3>
+            </div>
+            <div class="row-actions">
+              <button id="analyzeCsvBtn" type="button">Analizar CSV</button>
+              <button id="previewCsvBtn" class="secondary" type="button" disabled>Previsualizar</button>
+              <button id="executeCsvBtn" type="button" disabled>Ejecutar migracion</button>
+              <button id="downloadCsvErrorsBtn" class="secondary" type="button" disabled>Errores CSV</button>
+            </div>
+          </div>
+          <div class="migration-upload">
+            <label>Archivo CSV historico
+              <input id="csvImportFile" type="file" accept=".csv,text/csv" />
+            </label>
+            <span id="csvImportStatus" class="status-pill warn">Sin archivo analizado</span>
+          </div>
+          <div class="metrics migration-metrics">
+            <div><strong id="csvRowsTotal">0</strong><span>Filas</span></div>
+            <div><strong id="csvRowsValid">0</strong><span>Validas</span></div>
+            <div><strong id="csvRowsError">0</strong><span>Con error</span></div>
+            <div><strong id="csvSamplesPreview">0</strong><span>Muestras</span></div>
+          </div>
+          <div id="csvImportSummary" class="trace-result empty-state">Seleccione un CSV para analizar columnas, errores y datos a importar.</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Columna LIMS</th>
+                  <th>Columna CSV</th>
+                </tr>
+              </thead>
+              <tbody id="csvMappingTable"></tbody>
+            </table>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fila</th>
+                  <th>Estado</th>
+                  <th>Cliente</th>
+                  <th>Obra</th>
+                  <th>Remision</th>
+                  <th>Muestra</th>
+                  <th>Errores</th>
+                </tr>
+              </thead>
+              <tbody id="csvRowsTable"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script src="/app.js?v=visual-3" type="module"></script>
+  </body>
+</html>

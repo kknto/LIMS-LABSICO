@@ -1,0 +1,28 @@
+.rupture-module {
+  border-left: 5px solid var(--color-info);
+}
+
+.daily-break-filters {
+  align-items: end;
+  grid-template-columns: 1fr 1fr auto auto auto;
+  position: static;
+}
+
+.daily-break-filters button {
+  margin-top: 0;
+  min-width: 140px;
+}
+
+.daily-break-metrics {
+  grid-template-columns: repeat(5, 1fr);
+  margin: var(--space-4) 0;
+}
+
+.daily-break-table table {
+  min-width: 1280px;
+}
+
+.daily-break-table td,
+.daily-break-table th {
+  font-size: 12px;
+}

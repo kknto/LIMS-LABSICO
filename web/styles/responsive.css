@@ -1,0 +1,105 @@
+@media (max-width: 1100px) {
+  .summary-strip,
+  .inventory-metrics {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .stepper {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .daily-break-metrics {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .dashboard-metrics,
+  .trace-grid,
+  .close-checklist,
+  .migration-upload,
+  .migration-metrics,
+  .split-layout {
+    grid-template-columns: repeat(2, minmax(160px, 1fr));
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(180px, 1fr));
+  }
+
+  .filters {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    align-items: stretch;
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .topbar-actions {
+    justify-content: flex-start;
+  }
+
+  .module-head {
+    align-items: start;
+    display: grid;
+  }
+
+  .shell {
+    padding: var(--space-3);
+  }
+
+  .tabs {
+    overflow-x: auto;
+    width: 100%;
+  }
+
+  .tab-btn {
+    min-width: 104px;
+  }
+
+  .section-head,
+  .panel-toggle {
+    align-items: start;
+    grid-template-columns: auto 1fr;
+  }
+
+  .panel-toggle .section-state {
+    grid-column: 2;
+  }
+
+  .summary-strip,
+  .grid,
+  .grid.compact,
+  .filters,
+  .daily-break-filters,
+  .daily-break-metrics,
+  .metrics,
+  .inventory-metrics,
+  .evidence-panel .grid,
+  .evidence-panel .evidence-grid,
+  .dashboard-metrics,
+  .trace-grid,
+  .close-checklist,
+    .lifecycle,
+    .migration-upload,
+    .migration-metrics,
+    .split-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .filters {
+    position: static;
+  }
+
+  .specimen-row {
+    grid-template-columns: 1fr;
+  }
+
+  .form-footer {
+    align-items: stretch;
+    display: grid;
+  }
+}

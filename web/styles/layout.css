@@ -1,0 +1,193 @@
+.topbar {
+  align-items: center;
+  background: var(--color-primary-dark);
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  min-height: 76px;
+  padding: 14px 24px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.brand-block {
+  display: grid;
+  gap: 3px;
+}
+
+.brand-block .eyebrow {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.topbar-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+.shell {
+  margin: 0 auto;
+  max-width: 1360px;
+  padding: var(--space-5);
+}
+
+.app-shell {
+  align-items: start;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.tabs {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+  padding: var(--space-1);
+  width: fit-content;
+}
+
+.app-nav {
+  align-items: stretch;
+}
+
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: block;
+}
+
+.tab-btn {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-muted);
+  margin: 0;
+  min-width: 118px;
+}
+
+.tab-btn.active {
+  background: var(--color-primary);
+  color: white;
+}
+
+.module-head {
+  align-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+}
+
+.section-head {
+  align-items: center;
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.page-head {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-4);
+}
+
+.context-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+.grid {
+  align-items: start;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(3, minmax(180px, 1fr));
+}
+
+.grid.compact {
+  grid-template-columns: repeat(2, minmax(180px, 1fr));
+}
+
+.metrics {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.metrics div {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  display: grid;
+  gap: var(--space-1);
+  min-height: 76px;
+  padding: var(--space-3);
+}
+
+.metrics strong {
+  font-size: 24px;
+}
+
+.metrics span {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.toolbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+
+.split-layout {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 980px) {
+  .app-shell {
+    grid-template-columns: 188px minmax(0, 1fr);
+  }
+
+  .app-nav {
+    align-self: start;
+    display: grid;
+    gap: var(--space-2);
+    margin-bottom: 0;
+    padding: var(--space-2);
+    position: sticky;
+    top: 98px;
+    width: 100%;
+  }
+
+  .tab-btn {
+    justify-content: flex-start;
+    margin: 0;
+    min-width: 0;
+    text-align: left;
+    width: 100%;
+  }
+
+  .tab-panel.active {
+    grid-column: 2;
+    min-width: 0;
+  }
+}

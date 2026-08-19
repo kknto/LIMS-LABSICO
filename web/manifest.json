@@ -1,0 +1,9 @@
+{
+  "name": "LIMS Concreto",
+  "short_name": "LIMS",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f6f2",
+  "theme_color": "#255c55",
+  "icons": []
+}

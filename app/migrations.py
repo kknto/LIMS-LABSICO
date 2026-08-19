@@ -1,0 +1,142 @@
+from sqlalchemy import inspect, text
+from sqlalchemy.engine import Engine
+
+
+def ensure_sqlite_schema(engine: Engine):
+    if engine.dialect.name != "sqlite":
+        return
+
+    inspector = inspect(engine)
+    with engine.begin() as conn:
+        if inspector.has_table("inventario_items"):
+            existing = {column["name"] for column in inspector.get_columns("inventario_items")}
+            additions = {
+                "requiere_calibracion": "BOOLEAN NOT NULL DEFAULT 0",
+                "fecha_ultima_calibracion": "DATE",
+                "fecha_vencimiento_calibracion": "DATE",
+                "intervalo_calibracion_dias": "INTEGER",
+                "certificado_url": "TEXT",
+                "proveedor_calibracion": "VARCHAR(180)",
+            }
+            for name, ddl in additions.items():
+                if name not in existing:
+                    conn.execute(text(f"ALTER TABLE inventario_items ADD COLUMN {name} {ddl}"))
+
+        if inspector.has_table("muestras_campo"):
+            existing = {column["name"] for column in inspector.get_columns("muestras_campo")}
+            additions = {
+                "remision_id": "VARCHAR(36)",
+                "codigo_muestra": "VARCHAR(80)",
+                "qr_token": "VARCHAR(120)",
+            }
+            for name, ddl in additions.items():
+                if name not in existing:
+                    conn.execute(text(f"ALTER TABLE muestras_campo ADD COLUMN {name} {ddl}"))
+            conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_muestras_codigo_muestra ON muestras_campo(codigo_muestra)"))
+            conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_muestras_qr_token ON muestras_campo(qr_token)"))
+
+        if inspector.has_table("especimenes"):
+            existing = {column["name"] for column in inspector.get_columns("especimenes")}
+            additions = {
+                "codigo_especimen": "VARCHAR(100)",
+                "qr_token": "VARCHAR(120)",
+            }
+            for name, ddl in additions.items():
+                if name not in existing:
+                    conn.execute(text(f"ALTER TABLE especimenes ADD COLUMN {name} {ddl}"))
+            conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_especimenes_codigo_especimen ON especimenes(codigo_especimen)"))
+            conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_especimenes_qr_token ON especimenes(qr_token)"))
+
+        if inspector.has_table("resultados_ensaye"):
+            existing = {column["name"] for column in inspector.get_columns("resultados_ensaye")}
+            additions = {
+                "masa_kg": "NUMERIC(10, 3)",
+            }
+            for name, ddl in additions.items():
+                if name not in existing:
+                    conn.execute(text(f"ALTER TABLE resultados_ensaye ADD COLUMN {name} {ddl}"))
+
+        if inspector.has_table("informes"):
+            existing = {column["name"] for column in inspector.get_columns("informes")}
+            additions = {
+                "fecha_colado": "DATETIME",
+                "fc_diseno_kg_cm2": "NUMERIC(10, 2)",
+                "edad_maxima_dias": "INTEGER",
+                "tipo_molde_codigo": "VARCHAR(80)",
+            }
+            for name, ddl in additions.items():
+                if name not in existing:
+                    conn.execute(text(f"ALTER TABLE informes ADD COLUMN {name} {ddl}"))
+
+        conn.execute(
+            text(
+                """
+                CREATE TABLE IF NOT EXISTS importaciones_csv (
+                    id VARCHAR(36) PRIMARY KEY,
+                    nombre_original VARCHAR(240) NOT NULL,
+                    sha256 VARCHAR(64) NOT NULL UNIQUE,
+                    encoding VARCHAR(40) NOT NULL,
+                    delimiter VARCHAR(10) NOT NULL,
+                    estado VARCHAR(24) NOT NULL,
+                    total_filas INTEGER NOT NULL DEFAULT 0,
+                    filas_validas INTEGER NOT NULL DEFAULT 0,
+                    filas_error INTEGER NOT NULL DEFAULT 0,
+                    columnas_json TEXT NOT NULL DEFAULT '[]',
+                    mapeo_json TEXT NOT NULL DEFAULT '{}',
+                    sample_rows_json TEXT NOT NULL DEFAULT '[]',
+                    errores_json TEXT NOT NULL DEFAULT '[]',
+                    resumen_json TEXT NOT NULL DEFAULT '{}',
+                    created_by_id VARCHAR(36),
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
+                    executed_by_id VARCHAR(36),
+                    executed_at DATETIME,
+                    FOREIGN KEY(created_by_id) REFERENCES personal(id),
+                    FOREIGN KEY(executed_by_id) REFERENCES personal(id)
+                )
+                """
+            )
+        )
+        conn.execute(
+            text(
+                """
+                CREATE TABLE IF NOT EXISTS importacion_filas (
+                    id VARCHAR(36) PRIMARY KEY,
+                    importacion_id VARCHAR(36) NOT NULL,
+                    row_number INTEGER NOT NULL,
+                    row_hash VARCHAR(64) NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    normalized_json TEXT NOT NULL DEFAULT '{}',
+                    estado VARCHAR(24) NOT NULL,
+                    errores_json TEXT NOT NULL DEFAULT '[]',
+                    created_entity_json TEXT NOT NULL DEFAULT '{}',
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
+                    FOREIGN KEY(importacion_id) REFERENCES importaciones_csv(id) ON DELETE CASCADE,
+                    CONSTRAINT importacion_fila_hash_uk UNIQUE(importacion_id, row_hash)
+                )
+                """
+            )
+        )
+        conn.execute(
+            text(
+                """
+                CREATE TABLE IF NOT EXISTS importacion_mapeos_legacy (
+                    id VARCHAR(36) PRIMARY KEY,
+                    importacion_id VARCHAR(36) NOT NULL,
+                    fila_id VARCHAR(36),
+                    legacy_tipo VARCHAR(60) NOT NULL,
+                    legacy_key VARCHAR(180) NOT NULL,
+                    entidad VARCHAR(80) NOT NULL,
+                    entidad_id VARCHAR(36) NOT NULL,
+                    accion VARCHAR(40) NOT NULL,
+                    metadata_json TEXT NOT NULL DEFAULT '{}',
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
+                    FOREIGN KEY(importacion_id) REFERENCES importaciones_csv(id) ON DELETE CASCADE,
+                    FOREIGN KEY(fila_id) REFERENCES importacion_filas(id) ON DELETE SET NULL,
+                    CONSTRAINT importacion_legacy_key_uk UNIQUE(importacion_id, legacy_tipo, legacy_key)
+                )
+                """
+            )
+        )
+        conn.execute(text("CREATE INDEX IF NOT EXISTS idx_importaciones_csv_estado ON importaciones_csv(estado, created_at)"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS idx_importacion_filas_importacion_estado ON importacion_filas(importacion_id, estado, row_number)"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS idx_importacion_mapeos_entidad ON importacion_mapeos_legacy(entidad, entidad_id)"))

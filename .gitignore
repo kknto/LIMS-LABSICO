@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Pruebas y cobertura
+.pytest_cache/
+test-results/
+htmlcov/
+.coverage
+playwright-report/
+
+# Node
+node_modules/
+
+# Datos locales y logs (NUNCA versionar)
+data/*.db
+data/*.db-journal
+data/*.log
+data/reports/*
+
+# Análisis (índice cacheado regenerable; los reportes SÍ se versionan)
+.analysis/*.json
+.analysis/*.tmp
+
+# SO / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

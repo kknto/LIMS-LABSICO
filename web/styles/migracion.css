@@ -1,0 +1,24 @@
+.migration-panel {
+  border-left: 5px solid var(--color-warn);
+}
+
+.migration-upload {
+  align-items: end;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(240px, 1fr) auto;
+  margin-bottom: var(--space-3);
+}
+
+.migration-metrics {
+  grid-template-columns: repeat(4, minmax(120px, 1fr));
+  margin-bottom: var(--space-3);
+}
+
+.migration-panel table {
+  min-width: 760px;
+}
+
+.migration-panel .table-wrap + .table-wrap {
+  margin-top: var(--space-3);
+}
