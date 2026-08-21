@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from .api import router
@@ -47,6 +47,11 @@ def verify_muestra_short(qr_token: str):
 @app.get("/v/e/{qr_token}", include_in_schema=False)
 def verify_especimen_short(qr_token: str):
     return RedirectResponse(url=f"/api/public/verify/especimen/{qr_token}", status_code=307)
+
+
+@app.get("/v/{qr_token}", include_in_schema=False)
+def verify_informe_page(qr_token: str):
+    return FileResponse("web/verify.html", media_type="text/html")
 
 
 app.mount("/", StaticFiles(directory="web", html=True), name="web")

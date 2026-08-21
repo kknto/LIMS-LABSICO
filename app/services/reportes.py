@@ -726,7 +726,7 @@ def emit_report_file(informe: m.Informe, sample: m.MuestraCampo, public_base_url
     verify_url_text = None
     qr = None
     if informe.qr_token:
-        verify_url_text = f"{public_base_url.rstrip('/')}/api/public/verify/{informe.qr_token}"
+        verify_url_text = f"{public_base_url.rstrip('/')}/v/{informe.qr_token}"
         qr = Image(io.BytesIO(_qr_png_bytes(verify_url_text)), width=26 * mm, height=26 * mm)
     flowables = _report_flowables(ctx, qr, data_hash, verify_url_text)
     key = f"informes/{informe.folio}.pdf"

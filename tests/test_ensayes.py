@@ -121,3 +121,79 @@ def test_ensaye_report_emitido_descarga_archivo(client):
     verify = client.get(detail["verify_url"])
     assert verify.status_code == 200
     assert verify.json()["folio"] == report["folio"]
+
+
+def test_informe_anular_y_verificacion_publica(client):
+    muestra_id = _create_muestra(client, "ensayes-sample-anular")
+    report = client.post("/api/ensayes/reportes", json={"muestra_id": muestra_id}, headers=auth("jefatura_laboratorio")).json()
+    emitido = client.post(f"/api/informes/{report['id']}/emitir", headers=auth("jefatura_laboratorio"))
+    assert emitido.status_code == 200
+    assert emitido.json()["estado"] == "emitido"
+
+    verify = client.get(emitido.json()["verify_url"])
+    assert verify.status_code == 200
+    body = verify.json()
+    assert body["vigente"] is True
+    assert body["estado"] == "emitido"
+    assert body["version"] == 1
+    assert body["laboratorio"]["nombre"]
+
+    pagina = client.get(emitido.json()["public_url"])
+    assert pagina.status_code == 200
+    assert "text/html" in pagina.headers["content-type"]
+
+    sin_motivo = client.post(f"/api/informes/{report['id']}/anular", json={}, headers=auth("jefatura_laboratorio"))
+    assert sin_motivo.status_code == 422
+
+    prohibido = client.post(f"/api/informes/{report['id']}/anular", json={"reason": "intento"}, headers=auth("residente_obra"))
+    assert prohibido.status_code == 403
+
+    anulado = client.post(f"/api/informes/{report['id']}/anular", json={"reason": "Carga mal registrada"}, headers=auth("jefatura_laboratorio"))
+    assert anulado.status_code == 200
+    assert anulado.json()["estado"] == "anulado"
+
+    repetida = client.post(f"/api/informes/{report['id']}/anular", json={"reason": "reintento"}, headers=auth("administrador"))
+    assert repetida.status_code == 409
+
+    detail = client.get(f"/api/ensayes/reportes/{report['id']}").json()
+    assert detail["estado"] == "anulado"
+
+    lista = [r["id"] for r in client.get("/api/ensayes/reportes").json()]
+    assert report["id"] not in lista
+
+    verify = client.get(anulado.json()["verify_url"])
+    assert verify.status_code == 200
+    assert verify.json()["vigente"] is False
+    assert verify.json()["estado"] == "anulado"
+
+
+def test_informe_rectificar_versiona_pdf(client):
+    muestra_id = _create_muestra(client, "ensayes-sample-rectificar")
+    report = client.post("/api/ensayes/reportes", json={"muestra_id": muestra_id}, headers=auth("jefatura_laboratorio")).json()
+
+    borrador = client.post(f"/api/informes/{report['id']}/rectificar", json={"reason": "aun es borrador"}, headers=auth("jefatura_laboratorio"))
+    assert borrador.status_code == 409
+
+    primera = client.post(f"/api/informes/{report['id']}/emitir", headers=auth("jefatura_laboratorio"))
+    assert primera.status_code == 200
+    hash_primero = primera.json()["pdf_sha256"]
+
+    sin_motivo = client.post(f"/api/informes/{report['id']}/rectificar", json={}, headers=auth("jefatura_laboratorio"))
+    assert sin_motivo.status_code == 422
+
+    rectificado = client.post(f"/api/informes/{report['id']}/rectificar", json={"reason": "Resistencia corregida por recalculo"}, headers=auth("jefatura_laboratorio"))
+    assert rectificado.status_code == 200
+    data = rectificado.json()
+    assert data["estado"] == "rectificado"
+    assert data["version"] == 2
+    assert data["pdf_sha256"] != hash_primero
+
+    archivo = client.get(f"/api/ensayes/reportes/{report['id']}/archivo")
+    assert archivo.status_code == 200
+    assert hashlib.sha256(archivo.content).hexdigest() == data["pdf_sha256"]
+
+    verify = client.get(data["verify_url"])
+    assert verify.status_code == 200
+    assert verify.json()["vigente"] is True
+    assert verify.json()["estado"] == "rectificado"
+    assert verify.json()["version"] == 2

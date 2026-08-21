@@ -1,22 +1,22 @@
 <!-- AUTO-GENERADO por tools/analyze_project.py. NO editar a mano. -->
 # Resumen del proyecto
 
-Generado: 2026-08-21T11:04:08-05:00  
+Generado: 2026-08-21T11:27:36-05:00  
 Regenerar con: `python tools/analyze_project.py --all --report`
 
 ---
 
 # Resumen del proyecto — LIMS Concreto
 
-Generado: 2026-08-21T11:04:08-05:00
+Generado: 2026-08-21T11:27:36-05:00
 
 ## Indicadores
 
-- Archivos rastreados: **111** (17779 líneas)
+- Archivos rastreados: **112** (18134 líneas)
 - Tablas: **30** | Enums: **21**
-- Endpoints: **80**
+- Endpoints: **82**
 - Funciones de negocio: **130**
-- Tests backend: **63** | Tests UI: **30**
+- Tests backend: **65** | Tests UI: **30**
 - Marcadores pendientes: **3**
 
 ## Rutas de archivos
@@ -132,6 +132,7 @@ Generado: 2026-08-21T11:04:08-05:00
 - `web/styles/tablero.css`
 - `web/styles/trazabilidad.css`
 - `web/sw.js`
+- `web/verify.html`
 
 ## Comandos útiles
 

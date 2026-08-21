@@ -1,7 +1,7 @@
 <!-- AUTO-GENERADO por tools/analyze_project.py. NO editar a mano. -->
 # Modelo de datos
 
-Generado: 2026-08-21T11:04:08-05:00  
+Generado: 2026-08-21T11:27:36-05:00  
 Regenerar con: `python tools/analyze_project.py --all --report`
 
 ---

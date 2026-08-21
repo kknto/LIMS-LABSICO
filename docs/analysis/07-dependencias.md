@@ -1,7 +1,7 @@
 <!-- AUTO-GENERADO por tools/analyze_project.py. NO editar a mano. -->
 # Dependencias
 
-Generado: 2026-08-21T11:04:09-05:00  
+Generado: 2026-08-21T11:27:36-05:00  
 Regenerar con: `python tools/analyze_project.py --all --report`
 
 ---
@@ -89,7 +89,7 @@ Regenerar con: `python tools/analyze_project.py --all --report`
 - `web/js/api.js` → `./auth.js`
 - `web/js/auth.js` → `./dom.js`, `./toast.js`
 - `web/js/catalogos.js` → `./dom.js`, `./muestreo/resumen.js`, `./records.js`, `./shared/state.js`, `./shared/ui.js`, `./store.js`, `./toast.js`, `./api.js`
-- `web/js/ensayes.js` → `./shared/state.js`, `./api.js`, `./dom.js`, `./toast.js`
+- `web/js/ensayes.js` → `./shared/state.js`, `./api.js`, `./auth.js`, `./dom.js`, `./toast.js`
 - `web/js/inventario.js` → `./shared/state.js`, `./shared/sync.js`, `./dom.js`, `./shared/ui.js`, `./toast.js`, `./api.js`
 - `web/js/migracion.js` → `./shared/state.js`, `./shared/sync.js`, `./api.js`, `./dom.js`, `./shared/ui.js`, `./toast.js`, `./trazabilidad.js`
 - `web/js/muestreo/build.js` → `../dom.js`, `../shared/state.js`, `../records.js`, `../store.js`, `../catalogos.js`, `./validacion.js`, `./especimenes.js`, `./evidencia.js`

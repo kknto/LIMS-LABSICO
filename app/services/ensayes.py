@@ -91,6 +91,7 @@ def serialize_ensaye_report(informe: m.Informe) -> dict:
         "folio": informe.folio,
         "estado": informe.estado.value,
         "verify_url": f"/api/public/verify/{informe.qr_token}" if informe.qr_token else None,
+        "public_url": f"/v/{informe.qr_token}" if informe.qr_token else None,
         "file_url": f"/api/ensayes/reportes/{informe.id}/archivo" if informe.pdf_storage_key else None,
         "fecha_colado": iso(informe.fecha_colado),
         "fc_diseno_kg_cm2": float(informe.fc_diseno_kg_cm2) if informe.fc_diseno_kg_cm2 is not None else None,

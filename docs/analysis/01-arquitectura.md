@@ -1,14 +1,14 @@
 <!-- AUTO-GENERADO por tools/analyze_project.py. NO editar a mano. -->
 # Arquitectura de archivos
 
-Generado: 2026-08-21T11:04:08-05:00  
+Generado: 2026-08-21T11:27:36-05:00  
 Regenerar con: `python tools/analyze_project.py --all --report`
 
 ---
 
 ## Estructura
 
-Archivos rastreados: **111** | Líneas totales: **17779**
+Archivos rastreados: **112** | Líneas totales: **18134**
 
 ```text
 ├── AGENTS.md (125 lineas)
@@ -17,7 +17,7 @@ Archivos rastreados: **111** | Líneas totales: **17779**
 │   ├── __init__.py (1 lineas)
 │   ├── api.py (64 lineas)
 │   ├── database.py (37 lineas)
-│   ├── main.py (52 lineas)
+│   ├── main.py (57 lineas)
 │   ├── migrations.py (193 lineas)
 │   ├── models.py (843 lineas)
 │   ├── routers/
@@ -28,7 +28,7 @@ Archivos rastreados: **111** | Líneas totales: **17779**
 │   │   ├── ensayes.py (81 lineas)
 │   │   ├── imports.py (73 lineas)
 │   │   ├── inventory.py (235 lineas)
-│   │   ├── reports.py (194 lineas)
+│   │   ├── reports.py (286 lineas)
 │   │   ├── samples.py (89 lineas)
 │   │   ├── specimen.py (189 lineas)
 │   │   └── sync.py (257 lineas)
@@ -43,7 +43,7 @@ Archivos rastreados: **111** | Líneas totales: **17779**
 │       ├── base.py (170 lineas)
 │       ├── catalogos.py (657 lineas)
 │       ├── configuracion.py (55 lineas)
-│       ├── ensayes.py (191 lineas)
+│       ├── ensayes.py (192 lineas)
 │       ├── equipos.py (52 lineas)
 │       ├── importaciones.py (806 lineas)
 │       ├── inventario.py (393 lineas)
@@ -56,12 +56,12 @@ Archivos rastreados: **111** | Líneas totales: **17779**
 ├── tests/
 │   ├── conftest.py (25 lineas)
 │   ├── test_auth_settings.py (148 lineas)
-│   ├── test_ensayes.py (123 lineas)
+│   ├── test_ensayes.py (199 lineas)
 │   ├── test_lims_flow.py (1033 lineas)
 │   ├── test_remision_reuse.py (160 lineas)
 │   ├── ui_add_specimen.spec.js (577 lineas)
 │   ├── ui_cierre_muestra.spec.js (201 lineas)
-│   ├── ui_ensayes.spec.js (271 lineas)
+│   ├── ui_ensayes.spec.js (272 lineas)
 │   ├── ui_helpers.js (27 lineas)
 │   └── ui_muestreo.spec.js (212 lineas)
 ├── tools/
@@ -90,7 +90,7 @@ Archivos rastreados: **111** | Líneas totales: **17779**
     │   ├── auth.js (216 lineas)
     │   ├── catalogos.js (702 lineas)
     │   ├── dom.js (29 lineas)
-    │   ├── ensayes.js (248 lineas)
+    │   ├── ensayes.js (276 lineas)
     │   ├── inventario.js (248 lineas)
     │   ├── migracion.js (130 lineas)
     │   ├── muestreo/
@@ -134,7 +134,8 @@ Archivos rastreados: **111** | Líneas totales: **17779**
     │   ├── tablero.css (39 lineas)
     │   └── trazabilidad.css (54 lineas)
     ├── styles.css (17 lineas)
-    └── sw.js (78 lineas)
+    ├── sw.js (78 lineas)
+    └── verify.html (152 lineas)
 ```
 
 ### Distribución por extensión
@@ -144,7 +145,7 @@ Archivos rastreados: **111** | Líneas totales: **17779**
 | `py` | 54 |
 | `js` | 33 |
 | `css` | 18 |
+| `html` | 2 |
 | `json` | 2 |
 | `md` | 2 |
-| `html` | 1 |
 | `txt` | 1 |

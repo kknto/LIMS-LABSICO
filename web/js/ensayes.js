@@ -1,9 +1,15 @@
 import { state } from "./shared/state.js";
 import { fetchJson } from "./api.js";
+import { getUser } from "./auth.js";
 import { $, escapeHtml, localDateTimeValue } from "./dom.js";
 import { notify, notifyError } from "./toast.js";
 
 const FALLA_OPTIONS = ["Cono", "Corte", "Cono y corte", "Hendidura", "Horizontal", "Otro"];
+const ESTADO_BADGES = { emitido: "good", rectificado: "warn", borrador: "", anulado: "bad" };
+
+function canManageInformes() {
+  return ["administrador", "jefatura_laboratorio"].includes(getUser()?.rol);
+}
 
 function jsonHeaders() {
   return { "Content-Type": "application/json" };
@@ -34,7 +40,7 @@ export function renderEnsayeReports() {
               <strong>${escapeHtml(r.folio)}</strong>
               <span class="muted">${escapeHtml(r.muestra?.codigo_muestra || "")} · ${escapeHtml(r.cliente?.razon_social || "")} · ${escapeHtml(r.obra?.nombre || "")}</span>
             </div>
-            <span class="badge ${r.estado === "emitido" ? "good" : r.estado === "borrador" ? "warn" : ""}">${escapeHtml(r.estado)}</span>
+            <span class="badge ${ESTADO_BADGES[r.estado] || ""}">${escapeHtml(r.estado)}</span>
           </div>
           <div class="ensaye-card-meta">
             <span>Colado ${escapeHtml(formatDate(r.fecha_colado))}</span>
@@ -61,6 +67,8 @@ export function renderEnsayeDetail(report) {
   if (!container) return;
   container.hidden = false;
   const muestra = report.muestra || {};
+  const manage = canManageInformes();
+  const emitido = Boolean(report.file_url);
   container.innerHTML = `
     <div class="ensaye-detail-head">
       <div>
@@ -69,9 +77,9 @@ export function renderEnsayeDetail(report) {
       </div>
       <div class="row-actions">
         <button id="emitEnsayeReportBtn" type="button">Emitir reporte</button>
-        ${report.estado === "emitido"
-          ? `<a class="ensaye-link" href="${escapeHtml(report.file_url || "#")}" target="_blank" download>Ver informe</a><a class="ensaye-link secondary" href="${escapeHtml(report.verify_url || "#")}" target="_blank">Ver QR publico</a>`
-          : ""}
+        ${emitido ? `<a class="ensaye-link" href="${escapeHtml(report.file_url)}" target="_blank" download>Ver informe</a><a class="ensaye-link secondary" href="${escapeHtml(report.public_url || report.verify_url || "#")}" target="_blank">Ver QR publico</a>` : ""}
+        ${manage && report.estado !== "anulado" && emitido ? `<button id="rectifyEnsayeReportBtn" class="secondary" type="button">Rectificar</button>` : ""}
+        ${manage && report.estado !== "anulado" ? `<button id="annulEnsayeReportBtn" class="danger" type="button">Anular</button>` : ""}
         <button id="closeEnsayeDetailBtn" class="secondary" type="button">Cerrar</button>
       </div>
     </div>
@@ -143,6 +151,8 @@ export function renderEnsayeRows(specimens) {
 
 function bindEnsayeDetailActions(reportId) {
   $("#emitEnsayeReportBtn")?.addEventListener("click", () => emitEnsayeReport(reportId).catch(notifyError));
+  $("#rectifyEnsayeReportBtn")?.addEventListener("click", () => rectifyEnsayeReport(reportId).catch(notifyError));
+  $("#annulEnsayeReportBtn")?.addEventListener("click", () => annulEnsayeReport(reportId).catch(notifyError));
   $("#closeEnsayeDetailBtn")?.addEventListener("click", closeEnsayeDetail);
   $("#saveEnsayeBtn")?.addEventListener("click", () => saveEnsayeResult().catch(notifyError));
   $("#cancelEnsayeBtn")?.addEventListener("click", () => {
@@ -191,6 +201,24 @@ export async function emitEnsayeReport(reportId) {
   notify(`Informe ${result.folio} emitido con QR para verificacion.`, "success", "Reporte emitido");
   await loadEnsayeReports();
   await openEnsayeReport(reportId);
+}
+
+export async function rectifyEnsayeReport(reportId) {
+  const reason = prompt("Motivo de la rectificacion (obligatorio):");
+  if (!reason || !reason.trim()) return;
+  const result = await fetchJson(`/api/informes/${reportId}/rectificar`, { method: "POST", headers: jsonHeaders(), body: JSON.stringify({ reason: reason.trim() }) });
+  notify(`Informe ${result.folio} rectificado (version ${result.version}). Reemite el PDF si hace falta.`, "success", "Informe rectificado");
+  await loadEnsayeReports();
+  await openEnsayeReport(reportId);
+}
+
+export async function annulEnsayeReport(reportId) {
+  const reason = prompt("Motivo de la anulacion (obligatorio):");
+  if (!reason || !reason.trim()) return;
+  const result = await fetchJson(`/api/informes/${reportId}/anular`, { method: "POST", headers: jsonHeaders(), body: JSON.stringify({ reason: reason.trim() }) });
+  notify(`Informe ${result.folio} anulado. El QR publico lo mostrara como no vigente.`, "info", "Informe anulado");
+  closeEnsayeDetail();
+  await loadEnsayeReports();
 }
 
 export async function loadMuestrasSinReporte() {

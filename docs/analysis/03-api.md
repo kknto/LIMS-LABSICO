@@ -1,14 +1,14 @@
 <!-- AUTO-GENERADO por tools/analyze_project.py. NO editar a mano. -->
 # API REST
 
-Generado: 2026-08-21T11:04:09-05:00  
+Generado: 2026-08-21T11:27:36-05:00  
 Regenerar con: `python tools/analyze_project.py --all --report`
 
 ---
 
 ## API REST
 
-Endpoints: **80** (rutas en `app/routers/auth.py`, `app/routers/catalogs.py`, `app/routers/deps.py`, `app/routers/ensayes.py`, `app/routers/imports.py`, `app/routers/inventory.py`, `app/routers/reports.py`, `app/routers/samples.py`, `app/routers/specimen.py`, `app/routers/sync.py`)
+Endpoints: **82** (rutas en `app/routers/auth.py`, `app/routers/catalogs.py`, `app/routers/deps.py`, `app/routers/ensayes.py`, `app/routers/imports.py`, `app/routers/inventory.py`, `app/routers/reports.py`, `app/routers/samples.py`, `app/routers/specimen.py`, `app/routers/sync.py`)
 
 | Método | Ruta | Función | Rol | Auditoría | Sync |
 |---|---|---|---|---|---|
@@ -43,7 +43,9 @@ Endpoints: **80** (rutas en `app/routers/auth.py`, `app/routers/catalogs.py`, `a
 | `GET` | `/importaciones/{importacion_id}/errores.csv` | `get_csv_import_errors` | publico |  |  |
 | `POST` | `/importaciones/{importacion_id}/previsualizar` | `preview_csv_import_endpoint` | administrador, jefatura_laboratorio |  |  |
 | `POST` | `/informes` | `create_report` | administrador, jefatura_laboratorio | sí |  |
-| `POST` | `/informes/{report_id}/emitir` | `emit_report` | administrador, jefatura_laboratorio | sí |  |
+| `POST` | `/informes/{report_id}/anular` | `anular_report` | publico | sí |  |
+| `POST` | `/informes/{report_id}/emitir` | `emit_report` | publico | sí |  |
+| `POST` | `/informes/{report_id}/rectificar` | `rectificar_report` | publico | sí |  |
 | `GET` | `/inventario` | `list_inventory` | publico |  |  |
 | `POST` | `/inventario` | `create_inventory_item` | administrador, jefatura_laboratorio | sí |  |
 | `GET` | `/inventario/alertas` | `list_inventory_alerts` | publico |  |  |

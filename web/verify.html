@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Verificación de informe</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f4f6f3;
+        --surface: #ffffff;
+        --border: #d7ded8;
+        --text: #15211d;
+        --muted: #5c6a65;
+        --primary: #155f55;
+        --primary-dark: #0b3c36;
+        --primary-soft: #dff0ec;
+        --danger: #9b3d32;
+        --danger-soft: #f8dfd9;
+      }
+      * { box-sizing: border-box; }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+        margin: 0;
+        padding: 24px 16px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        box-shadow: 0 18px 40px rgba(18, 31, 27, 0.16);
+        margin: 0 auto;
+        max-width: 560px;
+        overflow: hidden;
+      }
+      .head {
+        background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+        color: #fff;
+        padding: 22px 24px;
+      }
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        opacity: 0.85;
+        text-transform: uppercase;
+      }
+      .head h1 { font-size: 20px; margin: 6px 0 2px; }
+      .head p { margin: 0; opacity: 0.9; }
+      .banner {
+        align-items: center;
+        display: flex;
+        font-weight: 800;
+        gap: 10px;
+        padding: 16px 24px;
+      }
+      .banner.ok { background: var(--primary-soft); color: var(--primary-dark); }
+      .banner.bad { background: var(--danger-soft); color: var(--danger); }
+      .banner .icon { font-size: 26px; }
+      .banner small { display: block; font-size: 12px; font-weight: 500; opacity: 0.8; }
+      dl {
+        border-top: 1px solid var(--border);
+        margin: 0;
+        padding: 8px 24px 16px;
+      }
+      .row {
+        border-bottom: 1px solid #edf1ee;
+        display: flex;
+        gap: 12px;
+        justify-content: space-between;
+        padding: 9px 0;
+      }
+      dt { color: var(--muted); font-size: 13px; }
+      dd { font-weight: 600; margin: 0; text-align: right; word-break: break-all; }
+      .hash { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+      footer {
+        color: var(--muted);
+        font-size: 11px;
+        padding: 12px 24px 18px;
+        text-align: center;
+      }
+      .state { text-transform: capitalize; }
+      @media (max-width: 480px) {
+        .row { flex-direction: column; gap: 2px; }
+        dd { text-align: left; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <header class="head">
+        <span class="eyebrow">Verificación de autenticidad</span>
+        <h1 id="labNombre">Consultando…</h1>
+        <p id="labLema"></p>
+      </header>
+      <section id="contenido">
+        <div class="banner ok"><span class="icon">⏳</span><span>Consultando el servidor de verificación<small id="estadoDetalle"></small></span></div>
+      </section>
+      <footer>
+        Este portal confirma que la información del informe coincide con la registrada por el laboratorio.
+        Si el documento no coincide con el PDF recibido, solicita una revisión.
+      </footer>
+    </main>
+    <script>
+      const token = decodeURIComponent(location.pathname.split("/").pop() || "");
+      function esc(value) {
+        return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+      function row(label, value, cls = "") {
+        if (!value) return "";
+        return `<div class="row"><dt>${esc(label)}</dt><dd class="${cls}">${esc(value)}</dd></div>`;
+      }
+      function render(data) {
+        const lab = data.laboratorio || {};
+        document.getElementById("labNombre").textContent = lab.nombre || "Verificación de informe";
+        document.getElementById("labLema").textContent = lab.lema || "";
+        const banner = data.vigente
+          ? `<div class="banner ok"><span class="icon">✓</span><span>Informe vigente y registrado por el laboratorio<small>Estado: ${esc(data.estado)}${data.version > 1 ? ` · versión ${data.version}` : ""}</small></span></div>`
+          : `<div class="banner bad"><span class="icon">✕</span><span>Este informe NO está vigente<small>Estado actual: ${esc(data.estado)}</small></span></div>`;
+        const fecha = data.emitido_at ? new Date(data.emitido_at).toLocaleString("es-MX", { dateStyle: "long", timeStyle: "short" }) : "";
+        document.getElementById("contenido").innerHTML = `
+          ${banner}
+          <dl>
+            ${row("Folio del informe", data.folio)}
+            ${row("Fecha de emisión", fecha)}
+            ${row("Versión", data.version > 1 ? `${data.version} (rectificado)` : "1")}
+            ${row("Huella SHA-256 del PDF", data.pdf_sha256, "hash")}
+            ${row("Emisor", lab.emisor ? `${lab.emisor}${lab.emisor_cedula ? ` · ${lab.emisor_cedula}` : ""}` : "")}
+            ${row("Coordinador", lab.coordinador ? `${lab.coordinador}${lab.coordinador_rol ? ` · ${lab.coordinador_rol}` : ""}` : "")}
+            ${row("Contacto", [lab.direccion, lab.telefono, lab.email].filter(Boolean).join(" · "))}
+          </dl>`;
+      }
+      fetch(`/api/public/verify/${encodeURIComponent(token)}`)
+        .then(async (response) => {
+          const data = await response.json().catch(() => null);
+          if (!response.ok) {
+            document.getElementById("contenido").innerHTML =
+              '<div class="banner bad"><span class="icon">✕</span><span>No se encontró el informe solicitado<small>Verifica el enlace o el código QR escaneado</small></span></div>';
+            return;
+          }
+          render(data);
+        })
+        .catch(() => {
+          document.getElementById("contenido").innerHTML =
+            '<div class="banner bad"><span class="icon">⚠</span><span>Sin conexión para verificar<small>Revisa tu red e intenta de nuevo</small></span></div>';
+        });
+    </script>
+  </body>
+</html>

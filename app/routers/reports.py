@@ -89,12 +89,14 @@ def create_report(payload: dict, db: Session = Depends(get_db), user: m.Personal
     db.refresh(informe)
     return {"id": informe.id, "folio": informe.folio, "estado": informe.estado.value}
 
-@router.post("/informes/{report_id}/emitir")
-def emit_report(report_id: str, db: Session = Depends(get_db), user: m.Personal = Depends(actor)):
-    require_role(user, {m.PersonalRol.administrador, m.PersonalRol.jefatura_laboratorio})
+def _load_informe_for_emit(db: Session, report_id: str) -> m.Informe:
     informe = db.get(m.Informe, report_id)
     if not informe:
         raise HTTPException(status_code=404, detail="Informe no encontrado")
+    return informe
+
+
+def _emit_informe_pdf(db: Session, informe: m.Informe, user: m.Personal) -> None:
     sample = db.scalar(
         select(m.MuestraCampo)
         .options(
@@ -110,19 +112,109 @@ def emit_report(report_id: str, db: Session = Depends(get_db), user: m.Personal 
     storage_key, pdf_hash = emit_report_file(informe, sample, PUBLIC_BASE_URL, settings=lab_settings)
     informe.pdf_storage_key = storage_key
     informe.pdf_sha256 = pdf_hash
-    informe.estado = m.InformeEstado.emitido
     informe.emitido_por_id = user.id
     informe.emitido_at = datetime.now(LOCAL_TZ)
-    create_audit(db, user.id, "informes", informe.id, "emitir", after={"pdf_sha256": pdf_hash, "qr_token": informe.qr_token})
+
+
+INFORME_ROLES = {m.PersonalRol.administrador, m.PersonalRol.jefatura_laboratorio}
+
+
+@router.post("/informes/{report_id}/emitir")
+def emit_report(report_id: str, db: Session = Depends(get_db), user: m.Personal = Depends(actor)):
+    require_role(user, INFORME_ROLES)
+    informe = _load_informe_for_emit(db, report_id)
+    _emit_informe_pdf(db, informe, user)
+    informe.estado = m.InformeEstado.emitido
+    create_audit(db, user.id, "informes", informe.id, "emitir", after={"pdf_sha256": informe.pdf_sha256, "qr_token": informe.qr_token})
     db.commit()
-    return {"id": informe.id, "folio": informe.folio, "estado": informe.estado.value, "pdf_sha256": informe.pdf_sha256, "verify_url": f"/api/public/verify/{informe.qr_token}"}
+    return _serialize_informe_estado(informe)
+
+
+@router.post("/informes/{report_id}/anular")
+def anular_report(report_id: str, payload: dict, db: Session = Depends(get_db), user: m.Personal = Depends(actor)):
+    require_role(user, INFORME_ROLES)
+    informe = _load_informe_for_emit(db, report_id)
+    reason = (payload or {}).get("reason")
+    if not reason:
+        raise HTTPException(status_code=422, detail="La anulacion requiere reason")
+    if informe.estado == m.InformeEstado.anulado:
+        raise HTTPException(status_code=409, detail="El informe ya esta anulado")
+    before = {"estado": informe.estado.value}
+    informe.estado = m.InformeEstado.anulado
+    create_audit(db, user.id, "informes", informe.id, "anular", before=before, after={"estado": informe.estado.value}, reason=reason)
+    db.commit()
+    return _serialize_informe_estado(informe)
+
+
+@router.post("/informes/{report_id}/rectificar")
+def rectificar_report(report_id: str, payload: dict, db: Session = Depends(get_db), user: m.Personal = Depends(actor)):
+    require_role(user, INFORME_ROLES)
+    informe = _load_informe_for_emit(db, report_id)
+    reason = (payload or {}).get("reason")
+    if not reason:
+        raise HTTPException(status_code=422, detail="La rectificacion requiere reason")
+    if informe.estado == m.InformeEstado.borrador:
+        raise HTTPException(status_code=409, detail="Un informe borrador aun no puede rectificarse; emitelo primero")
+    before = {"estado": informe.estado.value, "version": informe.version, "pdf_sha256": informe.pdf_sha256}
+    informe.version += 1
+    _emit_informe_pdf(db, informe, user)
+    informe.estado = m.InformeEstado.rectificado
+    create_audit(
+        db,
+        user.id,
+        "informes",
+        informe.id,
+        "rectificar",
+        before=before,
+        after={"estado": informe.estado.value, "version": informe.version, "pdf_sha256": informe.pdf_sha256},
+        reason=reason,
+    )
+    db.commit()
+    return _serialize_informe_estado(informe)
+
+
+def _serialize_informe_estado(informe: m.Informe) -> dict:
+    return {
+        "id": informe.id,
+        "folio": informe.folio,
+        "estado": informe.estado.value,
+        "version": informe.version,
+        "pdf_sha256": informe.pdf_sha256,
+        "verify_url": f"/api/public/verify/{informe.qr_token}" if informe.qr_token else None,
+        "public_url": f"/v/{informe.qr_token}" if informe.qr_token else None,
+    }
+
 
 @router.get("/public/verify/{qr_token}")
 def verify_report(qr_token: str, db: Session = Depends(get_db)):
-    informe = db.scalar(select(m.Informe).where(m.Informe.qr_token == qr_token, m.Informe.estado == m.InformeEstado.emitido))
+    informe = db.scalar(select(m.Informe).where(m.Informe.qr_token == qr_token))
     if not informe:
-        raise HTTPException(status_code=404, detail="Informe no encontrado o no emitido")
-    return {"folio": informe.folio, "estado": informe.estado.value, "pdf_sha256": informe.pdf_sha256, "version": informe.version, "emitido_at": parse_dt(informe.emitido_at).isoformat() if informe.emitido_at else None}
+        raise HTTPException(status_code=404, detail="Informe no encontrado")
+    settings = serialize_lab_settings(get_lab_settings(db))
+    return {
+        "vigente": informe.estado in {m.InformeEstado.emitido, m.InformeEstado.rectificado},
+        "folio": informe.folio,
+        "estado": informe.estado.value,
+        "version": informe.version,
+        "pdf_sha256": informe.pdf_sha256,
+        "emitido_at": parse_dt(informe.emitido_at).isoformat() if informe.emitido_at else None,
+        "laboratorio": {
+            key: settings.get(key)
+            for key in (
+                "nombre",
+                "lema",
+                "web",
+                "emisor",
+                "emisor_cedula",
+                "emisor_aci",
+                "coordinador",
+                "coordinador_rol",
+                "direccion",
+                "telefono",
+                "email",
+            )
+        },
+    }
 
 @router.get("/public/verify/remision/{qr_token}")
 def verify_remision(qr_token: str, db: Session = Depends(get_db)):

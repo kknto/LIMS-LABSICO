@@ -1,7 +1,7 @@
 <!-- AUTO-GENERADO por tools/analyze_project.py. NO editar a mano. -->
 # Frontend (PWA)
 
-Generado: 2026-08-21T11:04:09-05:00  
+Generado: 2026-08-21T11:27:36-05:00  
 Regenerar con: `python tools/analyze_project.py --all --report`
 
 ---
@@ -120,10 +120,11 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 | `$` | `` |
 | `$$` | `` |
 
-### `web/js/ensayes.js` (248 líneas)
+### `web/js/ensayes.js` (276 líneas)
 
 | Función | Argumentos |
 |---|---|
+| `canManageInformes` | `` |
 | `jsonHeaders` | `` |
 | `loadEnsayeReports` | `` |
 | `renderEnsayeReports` | `` |
@@ -134,6 +135,8 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 | `closeEnsayeDetail` | `` |
 | `saveEnsayeResult` | `` |
 | `emitEnsayeReport` | `reportId` |
+| `rectifyEnsayeReport` | `reportId` |
+| `annulEnsayeReport` | `reportId` |
 | `loadMuestrasSinReporte` | `` |
 | `createEnsayeReport` | `` |
 | `formatDate` | `value` |
@@ -142,6 +145,7 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 
 - importa `state` de `./shared/state.js`
 - importa `fetchJson` de `./api.js`
+- importa `getUser` de `./auth.js`
 - importa `$, escapeHtml, localDateTimeValue` de `./dom.js`
 - importa `notify, notifyError` de `./toast.js`
 

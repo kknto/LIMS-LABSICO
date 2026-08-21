@@ -153,6 +153,7 @@ async function mockApp(page, { reports = [makeReport()], muestras = [] } = {}) {
     report.estado = "emitido";
     report.file_url = `/api/ensayes/reportes/${report.id}/archivo`;
     report.verify_url = "/api/public/verify/token";
+    report.public_url = "/v/token";
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: report.id, folio: report.folio, estado: "emitido", pdf_sha256: "abc", verify_url: "/api/public/verify/token" }) });
   });
 }
@@ -266,6 +267,6 @@ test("emitir reporte genera QR y cambia estado a emitido", async ({ page }) => {
   await expect(page.locator("#ensayesList")).toContainText("emitido");
   await expect(page.locator("#emitEnsayeReportBtn")).toBeEnabled();
   await expect(page.getByRole("link", { name: "Ver informe" })).toHaveAttribute("href", "/api/ensayes/reportes/report-1/archivo");
-  await expect(page.getByRole("link", { name: "Ver QR publico" })).toHaveAttribute("href", "/api/public/verify/token");
+  await expect(page.getByRole("link", { name: "Ver QR publico" })).toHaveAttribute("href", "/v/token");
   expect(errors).toEqual([]);
 });

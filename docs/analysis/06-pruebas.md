@@ -1,14 +1,14 @@
 <!-- AUTO-GENERADO por tools/analyze_project.py. NO editar a mano. -->
 # Pruebas
 
-Generado: 2026-08-21T11:04:09-05:00  
+Generado: 2026-08-21T11:27:36-05:00  
 Regenerar con: `python tools/analyze_project.py --all --report`
 
 ---
 
 ## Pruebas
 
-Tests backend: **63** | Tests UI (Playwright): **30**
+Tests backend: **65** | Tests UI (Playwright): **30**
 
 ### Backend
 
@@ -32,6 +32,8 @@ Tests backend: **63** | Tests UI (Playwright): **30**
 | `test_muestras_sin_reporte` | `tests/test_ensayes.py` | `GET /api/ensayes/muestras-sin-reporte; POST /api/ensayes/reportes` |
 | `test_ensaye_audit_registra_creacion` | `tests/test_ensayes.py` | `POST /api/ensayes/reportes` |
 | `test_ensaye_report_emitido_descarga_archivo` | `tests/test_ensayes.py` | `POST /api/ensayes/reportes` |
+| `test_informe_anular_y_verificacion_publica` | `tests/test_ensayes.py` | `GET /api/ensayes/reportes; POST /api/ensayes/reportes` |
+| `test_informe_rectificar_versiona_pdf` | `tests/test_ensayes.py` | `POST /api/ensayes/reportes` |
 | `test_sync_batch_is_idempotent_and_creates_specimens` | `tests/test_lims_flow.py` | `GET /api/muestras; POST /api/sync/batches` |
 | `test_cliente_crud_logical_delete_and_audit` | `tests/test_lims_flow.py` | `GET /api/clientes; POST /api/clientes` |
 | `test_obra_crud_logical_delete_and_audit` | `tests/test_lims_flow.py` | `POST /api/clientes` |
