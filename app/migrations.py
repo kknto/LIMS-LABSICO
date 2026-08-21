@@ -3,7 +3,7 @@ from sqlalchemy.engine import Engine
 
 
 def ensure_sqlite_schema(engine: Engine):
-    if engine.dialect.name != "sqlite":
+    if engine.dialect.name not in {"sqlite", "postgresql"}:
         return
 
     inspector = inspect(engine)
@@ -11,7 +11,7 @@ def ensure_sqlite_schema(engine: Engine):
         if inspector.has_table("inventario_items"):
             existing = {column["name"] for column in inspector.get_columns("inventario_items")}
             additions = {
-                "requiere_calibracion": "BOOLEAN NOT NULL DEFAULT 0",
+                "requiere_calibracion": "BOOLEAN NOT NULL DEFAULT FALSE",
                 "fecha_ultima_calibracion": "DATE",
                 "fecha_vencimiento_calibracion": "DATE",
                 "intervalo_calibracion_dias": "INTEGER",
@@ -59,7 +59,7 @@ def ensure_sqlite_schema(engine: Engine):
         if inspector.has_table("informes"):
             existing = {column["name"] for column in inspector.get_columns("informes")}
             additions = {
-                "fecha_colado": "DATETIME",
+                "fecha_colado": "TIMESTAMP",
                 "fc_diseno_kg_cm2": "NUMERIC(10, 2)",
                 "edad_maxima_dias": "INTEGER",
                 "tipo_molde_codigo": "VARCHAR(80)",
@@ -72,8 +72,8 @@ def ensure_sqlite_schema(engine: Engine):
             existing = {column["name"] for column in inspector.get_columns("personal")}
             additions = {
                 "password_hash": "VARCHAR(200)",
-                "must_change_password": "BOOLEAN NOT NULL DEFAULT 0",
-                "last_login_at": "DATETIME",
+                "must_change_password": "BOOLEAN NOT NULL DEFAULT FALSE",
+                "last_login_at": "TIMESTAMP",
             }
             for name, ddl in additions.items():
                 if name not in existing:
@@ -86,12 +86,12 @@ def ensure_sqlite_schema(engine: Engine):
                     id VARCHAR(36) PRIMARY KEY,
                     personal_id VARCHAR(36) NOT NULL,
                     token_hash VARCHAR(64) NOT NULL UNIQUE,
-                    expires_at DATETIME NOT NULL,
-                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
-                    last_used_at DATETIME,
+                    expires_at TIMESTAMP NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+                    last_used_at TIMESTAMP,
                     ip_address VARCHAR(80),
                     user_agent TEXT,
-                    is_active BOOLEAN NOT NULL DEFAULT 1,
+                    is_active BOOLEAN NOT NULL DEFAULT TRUE,
                     FOREIGN KEY(personal_id) REFERENCES personal(id)
                 )
                 """
@@ -113,7 +113,7 @@ def ensure_sqlite_schema(engine: Engine):
                     direccion TEXT,
                     telefono VARCHAR(40),
                     email VARCHAR(160),
-                    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
                 )
                 """
             )
@@ -129,18 +129,18 @@ def ensure_sqlite_schema(engine: Engine):
                     encoding VARCHAR(40) NOT NULL,
                     delimiter VARCHAR(10) NOT NULL,
                     estado VARCHAR(24) NOT NULL,
-                    total_filas INTEGER NOT NULL DEFAULT 0,
-                    filas_validas INTEGER NOT NULL DEFAULT 0,
-                    filas_error INTEGER NOT NULL DEFAULT 0,
+                    total_filas INTEGER NOT NULL DEFAULT FALSE,
+                    filas_validas INTEGER NOT NULL DEFAULT FALSE,
+                    filas_error INTEGER NOT NULL DEFAULT FALSE,
                     columnas_json TEXT NOT NULL DEFAULT '[]',
                     mapeo_json TEXT NOT NULL DEFAULT '{}',
                     sample_rows_json TEXT NOT NULL DEFAULT '[]',
                     errores_json TEXT NOT NULL DEFAULT '[]',
                     resumen_json TEXT NOT NULL DEFAULT '{}',
                     created_by_id VARCHAR(36),
-                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                     executed_by_id VARCHAR(36),
-                    executed_at DATETIME,
+                    executed_at TIMESTAMP,
                     FOREIGN KEY(created_by_id) REFERENCES personal(id),
                     FOREIGN KEY(executed_by_id) REFERENCES personal(id)
                 )
@@ -160,7 +160,7 @@ def ensure_sqlite_schema(engine: Engine):
                     estado VARCHAR(24) NOT NULL,
                     errores_json TEXT NOT NULL DEFAULT '[]',
                     created_entity_json TEXT NOT NULL DEFAULT '{}',
-                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                     FOREIGN KEY(importacion_id) REFERENCES importaciones_csv(id) ON DELETE CASCADE,
                     CONSTRAINT importacion_fila_hash_uk UNIQUE(importacion_id, row_hash)
                 )
@@ -180,7 +180,7 @@ def ensure_sqlite_schema(engine: Engine):
                     entidad_id VARCHAR(36) NOT NULL,
                     accion VARCHAR(40) NOT NULL,
                     metadata_json TEXT NOT NULL DEFAULT '{}',
-                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                     FOREIGN KEY(importacion_id) REFERENCES importaciones_csv(id) ON DELETE CASCADE,
                     FOREIGN KEY(fila_id) REFERENCES importacion_filas(id) ON DELETE SET NULL,
                     CONSTRAINT importacion_legacy_key_uk UNIQUE(importacion_id, legacy_tipo, legacy_key)
