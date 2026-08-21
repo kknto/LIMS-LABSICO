@@ -18,6 +18,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import models as m
+from .auth import hash_password
 from .base import normalize_inventory_code
 
 def seed_catalogs(db: Session):
@@ -54,8 +55,15 @@ def seed_catalogs(db: Session):
         if not db.scalar(select(m.ReglaEdadEnsaye).where(m.ReglaEdadEnsaye.tipo_ensaye == tipo, m.ReglaEdadEnsaye.edad_dias == edad)):
             db.add(m.ReglaEdadEnsaye(tipo_ensaye=tipo, edad_dias=edad, tolerancia_despues_min=despues))
 
-    if not db.scalar(select(m.Personal).where(m.Personal.email == "admin@lims.local")):
-        db.add(m.Personal(nombre="Administrador LIMS", rol=m.PersonalRol.administrador, email="admin@lims.local"))
+    admin = db.scalar(select(m.Personal).where(m.Personal.email == "admin@lims.local"))
+    if not admin:
+        admin = m.Personal(nombre="Administrador LIMS", rol=m.PersonalRol.administrador, email="admin@lims.local")
+        admin.password_hash = hash_password("admin123")
+        admin.must_change_password = True
+        db.add(admin)
+    elif not admin.password_hash:
+        admin.password_hash = hash_password("admin123")
+        admin.must_change_password = True
     if not db.scalar(select(m.EquipoLaboratorio).where(m.EquipoLaboratorio.codigo == "PRENSA-01")):
         db.add(
             m.EquipoLaboratorio(

@@ -1,19 +1,31 @@
 <!-- AUTO-GENERADO por tools/analyze_project.py. NO editar a mano. -->
 # Pruebas
 
-Generado: 2026-08-19T17:26:00-05:00  
+Generado: 2026-08-21T11:04:09-05:00  
 Regenerar con: `python tools/analyze_project.py --all --report`
 
 ---
 
 ## Pruebas
 
-Tests backend: **51** | Tests UI (Playwright): **30**
+Tests backend: **63** | Tests UI (Playwright): **30**
 
 ### Backend
 
 | Test | Archivo | Endpoints cubiertos |
 |---|---|---|
+| `test_login_admin_con_password_inicial` | `tests/test_auth_settings.py` | `—` |
+| `test_login_credenciales_invalidas` | `tests/test_auth_settings.py` | `—` |
+| `test_me_requiere_token_y_devuelve_usuario` | `tests/test_auth_settings.py` | `GET /api/auth/me` |
+| `test_cambio_de_password_y_relogin` | `tests/test_auth_settings.py` | `POST /api/auth/change-password` |
+| `test_change_password_valida_actual_y_longitud` | `tests/test_auth_settings.py` | `POST /api/auth/change-password` |
+| `test_logout_invalida_sesion` | `tests/test_auth_settings.py` | `GET /api/auth/me; POST /api/auth/logout` |
+| `test_endpoint_protegido_sin_token_devuelve_401` | `tests/test_auth_settings.py` | `POST /api/clientes` |
+| `test_sync_requiere_autenticacion` | `tests/test_auth_settings.py` | `POST /api/sync/batches` |
+| `test_reset_password_admin` | `tests/test_auth_settings.py` | `POST /api/personal` |
+| `test_reset_password_solo_administrador` | `tests/test_auth_settings.py` | `POST /api/personal` |
+| `test_settings_lectura_y_edicion_por_admin` | `tests/test_auth_settings.py` | `GET /api/settings; PATCH /api/settings` |
+| `test_settings_solo_administrador` | `tests/test_auth_settings.py` | `PATCH /api/settings` |
 | `test_ensaye_report_create_and_headers` | `tests/test_ensayes.py` | `POST /api/ensayes/reportes` |
 | `test_ensaye_report_requiere_rol` | `tests/test_ensayes.py` | `POST /api/ensayes/reportes` |
 | `test_ensaye_report_refleja_resultados` | `tests/test_ensayes.py` | `POST /api/ensayes/reportes; POST /api/jobs/mark-ready` |

@@ -1,4 +1,9 @@
 const { test, expect } = require("@playwright/test");
+const { loginAs } = require("./ui_helpers.js");
+
+test.beforeEach(async ({ page }) => {
+  await loginAs(page);
+});
 
 function makeSpecimen(numero, overrides = {}) {
   return {
@@ -259,7 +264,7 @@ test("emitir reporte genera QR y cambia estado a emitido", async ({ page }) => {
   await page.getByRole("button", { name: "Emitir reporte" }).click();
 
   await expect(page.locator("#ensayesList")).toContainText("emitido");
-  await expect(page.locator("#emitEnsayeReportBtn")).toBeDisabled();
+  await expect(page.locator("#emitEnsayeReportBtn")).toBeEnabled();
   await expect(page.getByRole("link", { name: "Ver informe" })).toHaveAttribute("href", "/api/ensayes/reportes/report-1/archivo");
   await expect(page.getByRole("link", { name: "Ver QR publico" })).toHaveAttribute("href", "/api/public/verify/token");
   expect(errors).toEqual([]);

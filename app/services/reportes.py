@@ -31,6 +31,7 @@ from .base import LOCAL_TZ, REPORT_DIR, normalize_inventory_code, parse_date, pa
 from .catalogos import serialize_remision, verify_url
 from .inventario import inventory_alerts, serialize_inventory_item
 from .muestras import _active_or_latest_assignment, _latest_specimen_movements, mark_ready_and_overdue, serialize_daily_break_specimen, serialize_sample, specimen_lifecycle
+from .storage import storage_save
 
 def daily_break_report(
     db: Session,
@@ -377,14 +378,17 @@ def operation_summary(db: Session, fecha: str | date | None, public_base_url: st
         "daily_break": daily,
     }
 
-LAB_NOMBRE = os.getenv("LAB_NOMBRE", "Laboratorio de Concreto y Control de Calidad")
-LAB_LEMA = os.getenv("LAB_LEMA", "Soporte Técnico Especializado")
-LAB_WEB = os.getenv("LAB_WEB", "Visita nuestra página Web")
-LAB_EMISOR = os.getenv("LAB_EMISOR", "Ing. Civil. Israel Canto Sansores")
-LAB_EMISOR_CEDULA = os.getenv("LAB_EMISOR_CEDULA", "Céd. Prof. 02142855")
-LAB_EMISOR_ACI = os.getenv("LAB_EMISOR_ACI", "ID American Concrete Institute")
-LAB_COORDINADOR = os.getenv("LAB_COORDINADOR", "Arq. Carlos Perez Ortiz")
-LAB_COORDINADOR_ROL = os.getenv("LAB_COORDINADOR_ROL", "Coordinación de Operaciones")
+def _lab_defaults() -> dict:
+    return {
+        "nombre": os.getenv("LAB_NOMBRE", "Laboratorio de Concreto y Control de Calidad"),
+        "lema": os.getenv("LAB_LEMA", "Soporte Técnico Especializado"),
+        "web": os.getenv("LAB_WEB", "Visita nuestra página Web"),
+        "emisor": os.getenv("LAB_EMISOR", "Ing. Civil. Israel Canto Sansores"),
+        "emisor_cedula": os.getenv("LAB_EMISOR_CEDULA", "Céd. Prof. 02142855"),
+        "emisor_aci": os.getenv("LAB_EMISOR_ACI", "ID American Concrete Institute"),
+        "coordinador": os.getenv("LAB_COORDINADOR", "Arq. Carlos Perez Ortiz"),
+        "coordinador_rol": os.getenv("LAB_COORDINADOR_ROL", "Coordinación de Operaciones"),
+    }
 
 _REPORT_BLUE = colors.HexColor("#12334e")
 _REPORT_BLUE_LIGHT = colors.HexColor("#1f4e79")
@@ -468,7 +472,7 @@ def _section_row(title: str) -> Table:
     )
 
 
-def _report_context(informe: m.Informe, sample: m.MuestraCampo) -> dict:
+def _report_context(informe: m.Informe, sample: m.MuestraCampo, settings: dict | None = None) -> dict:
     cliente = sample.cliente
     obra = sample.obra
     remision = sample.remision
@@ -503,6 +507,7 @@ def _report_context(informe: m.Informe, sample: m.MuestraCampo) -> dict:
             }
         )
     return {
+        "lab": {**_lab_defaults(), **(settings or {})},
         "folio": informe.folio,
         "version": informe.version,
         "emitido_at": _dt(informe.emitido_at),
@@ -550,12 +555,13 @@ def _report_context(informe: m.Informe, sample: m.MuestraCampo) -> dict:
 
 def _report_flowables(ctx: dict, qr: Image | None, data_hash: str, verify_url_text: str | None) -> list:
     flowables = []
+    lab = ctx["lab"]
 
     header = Table(
         [
-            [Paragraph(f"<b>{LAB_NOMBRE}</b>", _STYLE_TITLE), Paragraph(f"<b>{ctx['folio']}</b> · v{ctx['version']} · Emisión: {ctx['emitido_at']}", ParagraphStyle("rfolio", parent=_STYLE_SUB, alignment=2))],
-            [Paragraph(LAB_LEMA, _STYLE_SUB), Paragraph("REPORTE DE ENSAYE DE CONCRETO ENDURECIDO", ParagraphStyle("rtitle2", parent=_STYLE_SUB, alignment=2, textColor=_REPORT_BLUE))],
-            [Paragraph(LAB_WEB, _STYLE_SMALL), Paragraph(f"Muestra: {ctx['codigo_muestra'] or ctx['folio_muestra'] or 's/d'}", ParagraphStyle("rmuestra", parent=_STYLE_SMALL, alignment=2))],
+            [Paragraph(f"<b>{lab['nombre']}</b>", _STYLE_TITLE), Paragraph(f"<b>{ctx['folio']}</b> · v{ctx['version']} · Emisión: {ctx['emitido_at']}", ParagraphStyle("rfolio", parent=_STYLE_SUB, alignment=2))],
+            [Paragraph(lab["lema"], _STYLE_SUB), Paragraph("REPORTE DE ENSAYE DE CONCRETO ENDURECIDO", ParagraphStyle("rtitle2", parent=_STYLE_SUB, alignment=2, textColor=_REPORT_BLUE))],
+            [Paragraph(lab["web"], _STYLE_SMALL), Paragraph(f"Muestra: {ctx['codigo_muestra'] or ctx['folio_muestra'] or 's/d'}", ParagraphStyle("rmuestra", parent=_STYLE_SMALL, alignment=2))],
         ],
         colWidths=[360, 360],
         style=TableStyle(
@@ -666,13 +672,13 @@ def _report_flowables(ctx: dict, qr: Image | None, data_hash: str, verify_url_te
 
     left_cell = [
         Paragraph("ELABORÓ", ParagraphStyle("rlab", parent=_STYLE_SMALL, textColor=_REPORT_BLUE)),
-        Paragraph(f"<b>{LAB_EMISOR}</b>", _STYLE_VALUE),
-        Paragraph(f"{LAB_LEMA} · {LAB_EMISOR_CEDULA}", _STYLE_SMALL),
-        Paragraph(LAB_EMISOR_ACI, _STYLE_SMALL),
+        Paragraph(f"<b>{lab['emisor']}</b>", _STYLE_VALUE),
+        Paragraph(f"{lab['lema']} · {lab['emisor_cedula']}", _STYLE_SMALL),
+        Paragraph(lab["emisor_aci"], _STYLE_SMALL),
         Spacer(1, 8),
         Paragraph("COORDINACIÓN", ParagraphStyle("rcoord", parent=_STYLE_SMALL, textColor=_REPORT_BLUE)),
-        Paragraph(f"<b>{LAB_COORDINADOR}</b>", _STYLE_VALUE),
-        Paragraph(LAB_COORDINADOR_ROL, _STYLE_SMALL),
+        Paragraph(f"<b>{lab['coordinador']}</b>", _STYLE_VALUE),
+        Paragraph(lab["coordinador_rol"], _STYLE_SMALL),
     ]
     left = Table([[cell] for cell in left_cell], colWidths=[450], style=TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1)]))
     footer = Table(
@@ -713,10 +719,9 @@ def _page_footer(canvas, doc):
     canvas.restoreState()
 
 
-def emit_report_file(informe: m.Informe, sample: m.MuestraCampo, public_base_url: str = "http://127.0.0.1:8001") -> tuple[str, str]:
-    """Genera el informe de ensaye en PDF y devuelve (ruta, sha256)."""
-    REPORT_DIR.mkdir(parents=True, exist_ok=True)
-    ctx = _report_context(informe, sample)
+def emit_report_file(informe: m.Informe, sample: m.MuestraCampo, public_base_url: str = "http://127.0.0.1:8001", settings: dict | None = None) -> tuple[str, str]:
+    """Genera el informe de ensaye en PDF y devuelve (storage_key, sha256)."""
+    ctx = _report_context(informe, sample, settings)
     data_hash = sha256_data(stable_json(ctx))
     verify_url_text = None
     qr = None
@@ -724,16 +729,19 @@ def emit_report_file(informe: m.Informe, sample: m.MuestraCampo, public_base_url
         verify_url_text = f"{public_base_url.rstrip('/')}/api/public/verify/{informe.qr_token}"
         qr = Image(io.BytesIO(_qr_png_bytes(verify_url_text)), width=26 * mm, height=26 * mm)
     flowables = _report_flowables(ctx, qr, data_hash, verify_url_text)
-    key = REPORT_DIR / f"{informe.folio}.pdf"
+    key = f"informes/{informe.folio}.pdf"
+    buffer = io.BytesIO()
     doc = SimpleDocTemplate(
-        str(key),
+        buffer,
         pagesize=landscape(letter),
         leftMargin=12 * mm,
         rightMargin=12 * mm,
         topMargin=12 * mm,
         bottomMargin=14 * mm,
         title=f"Informe {informe.folio}",
-        author=LAB_NOMBRE,
+        author=ctx["lab"]["nombre"],
     )
     doc.build(flowables, onFirstPage=_page_footer, onLaterPages=_page_footer)
-    return str(key), sha256_data(key.read_bytes())
+    pdf_bytes = buffer.getvalue()
+    storage_key = storage_save(key, pdf_bytes, content_type="application/pdf")
+    return storage_key, hashlib.sha256(pdf_bytes).hexdigest()

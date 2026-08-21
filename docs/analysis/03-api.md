@@ -1,21 +1,25 @@
 <!-- AUTO-GENERADO por tools/analyze_project.py. NO editar a mano. -->
 # API REST
 
-Generado: 2026-08-19T17:26:00-05:00  
+Generado: 2026-08-21T11:04:09-05:00  
 Regenerar con: `python tools/analyze_project.py --all --report`
 
 ---
 
 ## API REST
 
-Endpoints: **73** (rutas en `app/routers/catalogs.py`, `app/routers/deps.py`, `app/routers/ensayes.py`, `app/routers/imports.py`, `app/routers/inventory.py`, `app/routers/reports.py`, `app/routers/samples.py`, `app/routers/specimen.py`, `app/routers/sync.py`)
+Endpoints: **80** (rutas en `app/routers/auth.py`, `app/routers/catalogs.py`, `app/routers/deps.py`, `app/routers/ensayes.py`, `app/routers/imports.py`, `app/routers/inventory.py`, `app/routers/reports.py`, `app/routers/samples.py`, `app/routers/specimen.py`, `app/routers/sync.py`)
 
 | Método | Ruta | Función | Rol | Auditoría | Sync |
 |---|---|---|---|---|---|
 | `GET` | `/alertas` | `list_alerts` | publico |  |  |
 | `POST` | `/alertas/{alert_id}/ack` | `acknowledge_alert` | publico | sí |  |
 | `POST` | `/alertas/{alert_id}/resolver` | `resolve_alert` | publico | sí |  |
+| `POST` | `/auth/change-password` | `change_password` | publico | sí |  |
+| `POST` | `/auth/login` | `login` | publico | sí |  |
 | `POST` | `/auth/login` | `login` | publico |  |  |
+| `POST` | `/auth/logout` | `logout` | publico |  |  |
+| `GET` | `/auth/me` | `me` | publico |  |  |
 | `GET` | `/catalogs/bootstrap` | `catalogs_bootstrap` | publico |  |  |
 | `GET` | `/clientes` | `list_clientes` | publico |  |  |
 | `POST` | `/clientes` | `create_cliente` | administrador, jefatura_laboratorio, laboratorista_campo |  |  |
@@ -64,6 +68,7 @@ Endpoints: **73** (rutas en `app/routers/catalogs.py`, `app/routers/deps.py`, `a
 | `POST` | `/personal` | `create_personal` | administrador, jefatura_laboratorio, laboratorista_campo |  |  |
 | `DELETE` | `/personal/{person_id}` | `delete_personal` | administrador, jefatura_laboratorio, laboratorista_campo |  |  |
 | `PATCH` | `/personal/{person_id}` | `patch_personal` | administrador, jefatura_laboratorio, laboratorista_campo |  |  |
+| `PATCH` | `/personal/{person_id}/password` | `reset_personal_password` | administrador | sí |  |
 | `GET` | `/public/verify/especimen/{qr_token}` | `verify_especimen` | publico |  |  |
 | `GET` | `/public/verify/muestra/{qr_token}` | `verify_muestra` | publico |  |  |
 | `GET` | `/public/verify/remision/{qr_token}` | `verify_remision` | publico |  |  |
@@ -83,5 +88,7 @@ Endpoints: **73** (rutas en `app/routers/catalogs.py`, `app/routers/deps.py`, `a
 | `PATCH` | `/resultados/{result_id}` | `patch_result` | publico | sí |  |
 | `POST` | `/resultados/{result_id}/aprobar` | `approve_result` | administrador, jefatura_laboratorio | sí |  |
 | `POST` | `/resultados/{result_id}/rectificar` | `rectify_result` | administrador, jefatura_laboratorio | sí |  |
+| `GET` | `/settings` | `get_settings` | publico |  |  |
+| `PATCH` | `/settings` | `patch_settings` | administrador |  |  |
 | `POST` | `/sync/batches` | `sync_batch` | publico |  | sí |
 | `GET` | `/trazabilidad/buscar` | `search_traceability` | publico |  |  |

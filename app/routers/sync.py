@@ -13,17 +13,18 @@ from sqlalchemy.orm import Session, selectinload
 
 from .. import models as m
 from ..database import get_db
-from .deps import add_sync_result
+from .deps import actor, add_sync_result
 from ..services import create_cliente_catalog, create_obra_catalog, create_personal_catalog, create_remision_catalog, create_sample_from_payload, delete_cliente_catalog, delete_obra_catalog, delete_personal_catalog, delete_remision_catalog, stable_json, update_cliente_catalog, update_obra_catalog, update_personal_catalog, update_remision_catalog, validate_inventory_for_specimens
 
 router = APIRouter()
 
 @router.post("/sync/batches")
-def sync_batch(request: Request, payload: dict, db: Session = Depends(get_db), idempotency_key: str | None = Header(default=None)):
+def sync_batch(request: Request, payload: dict, db: Session = Depends(get_db), user: m.Personal = Depends(actor), idempotency_key: str | None = Header(default=None)):
     device_id = payload.get("device_id")
     if not device_id:
         raise HTTPException(status_code=422, detail="device_id requerido")
     idempotency_key = idempotency_key or f"{device_id}:{uuid.uuid4()}"
+    actor_id = user.id
     results = []
     conflicts = []
     id_map = {}
@@ -48,19 +49,19 @@ def sync_batch(request: Request, payload: dict, db: Session = Depends(get_db), i
         if entity == "clientes":
             try:
                 if action in {"create", "upsert"}:
-                    cliente = create_cliente_catalog(db, data, None)
+                    cliente = create_cliente_catalog(db, data, actor_id)
                     result = {"op_id": op_id, "entity": "clientes", "local_id": data.get("local_id"), "server_id": cliente.id, "status": "synced"}
                 elif action == "update":
                     cliente = db.get(m.Cliente, data.get("id"))
                     if not cliente:
                         raise HTTPException(status_code=404, detail="Cliente no encontrado")
-                    update_cliente_catalog(db, cliente, data, None)
+                    update_cliente_catalog(db, cliente, data, actor_id)
                     result = {"op_id": op_id, "entity": "clientes", "local_id": data.get("local_id"), "server_id": cliente.id, "status": "synced"}
                 elif action == "delete_logical":
                     cliente = db.get(m.Cliente, data.get("id"))
                     if not cliente:
                         raise HTTPException(status_code=404, detail="Cliente no encontrado")
-                    delete_cliente_catalog(db, cliente, None, data.get("reason"))
+                    delete_cliente_catalog(db, cliente, actor_id, data.get("reason"))
                     result = {"op_id": op_id, "entity": "clientes", "local_id": data.get("local_id"), "server_id": cliente.id, "status": "synced"}
                 else:
                     conflicts.append({"op_id": op_id, "entity": entity, "error": "Operacion no soportada en catalogo"})
@@ -91,19 +92,19 @@ def sync_batch(request: Request, payload: dict, db: Session = Depends(get_db), i
                 if not cliente or not cliente.is_active:
                     raise HTTPException(status_code=422, detail="Cliente de obra no encontrado")
                 if action in {"create", "upsert"}:
-                    obra = create_obra_catalog(db, cliente, data, None)
+                    obra = create_obra_catalog(db, cliente, data, actor_id)
                     result = {"op_id": op_id, "entity": "obras", "local_id": data.get("local_id"), "server_id": obra.id, "status": "synced"}
                 elif action == "update":
                     obra = db.get(m.Obra, data.get("id"))
                     if not obra:
                         raise HTTPException(status_code=404, detail="Obra no encontrada")
-                    update_obra_catalog(db, obra, data, None)
+                    update_obra_catalog(db, obra, data, actor_id)
                     result = {"op_id": op_id, "entity": "obras", "local_id": data.get("local_id"), "server_id": obra.id, "status": "synced"}
                 elif action == "delete_logical":
                     obra = db.get(m.Obra, data.get("id"))
                     if not obra:
                         raise HTTPException(status_code=404, detail="Obra no encontrada")
-                    delete_obra_catalog(db, obra, None, data.get("reason"))
+                    delete_obra_catalog(db, obra, actor_id, data.get("reason"))
                     result = {"op_id": op_id, "entity": "obras", "local_id": data.get("local_id"), "server_id": obra.id, "status": "synced"}
                 else:
                     conflicts.append({"op_id": op_id, "entity": entity, "error": "Operacion no soportada en catalogo"})
@@ -120,19 +121,19 @@ def sync_batch(request: Request, payload: dict, db: Session = Depends(get_db), i
         if entity == "personal":
             try:
                 if action in {"create", "upsert"}:
-                    person = create_personal_catalog(db, data, None)
+                    person = create_personal_catalog(db, data, actor_id)
                     result = {"op_id": op_id, "entity": "personal", "local_id": data.get("local_id"), "server_id": person.id, "status": "synced"}
                 elif action == "update":
                     person = db.get(m.Personal, data.get("id"))
                     if not person:
                         raise HTTPException(status_code=404, detail="Empleado no encontrado")
-                    update_personal_catalog(db, person, data, None)
+                    update_personal_catalog(db, person, data, actor_id)
                     result = {"op_id": op_id, "entity": "personal", "local_id": data.get("local_id"), "server_id": person.id, "status": "synced"}
                 elif action == "delete_logical":
                     person = db.get(m.Personal, data.get("id"))
                     if not person:
                         raise HTTPException(status_code=404, detail="Empleado no encontrado")
-                    delete_personal_catalog(db, person, None, data.get("reason"))
+                    delete_personal_catalog(db, person, actor_id, data.get("reason"))
                     result = {"op_id": op_id, "entity": "personal", "local_id": data.get("local_id"), "server_id": person.id, "status": "synced"}
                 else:
                     conflicts.append({"op_id": op_id, "entity": entity, "error": "Operacion no soportada en catalogo"})
@@ -173,19 +174,19 @@ def sync_batch(request: Request, payload: dict, db: Session = Depends(get_db), i
                         )
                         data["obra_id"] = previous_obra.server_id if previous_obra else None
                 if action in {"create", "upsert"}:
-                    remision = create_remision_catalog(db, data, None, device_id)
+                    remision = create_remision_catalog(db, data, actor_id, device_id)
                     result = {"op_id": op_id, "entity": "remisiones", "local_id": data.get("local_id"), "server_id": remision.id, "folio_interno": remision.folio_interno, "status": "synced"}
                 elif action == "update":
                     remision = db.get(m.Remision, data.get("id"))
                     if not remision:
                         raise HTTPException(status_code=404, detail="Remision no encontrada")
-                    update_remision_catalog(db, remision, data, None, device_id)
+                    update_remision_catalog(db, remision, data, actor_id, device_id)
                     result = {"op_id": op_id, "entity": "remisiones", "local_id": data.get("local_id"), "server_id": remision.id, "folio_interno": remision.folio_interno, "status": "synced"}
                 elif action == "delete_logical":
                     remision = db.get(m.Remision, data.get("id"))
                     if not remision:
                         raise HTTPException(status_code=404, detail="Remision no encontrada")
-                    delete_remision_catalog(db, remision, None, data.get("reason"))
+                    delete_remision_catalog(db, remision, actor_id, data.get("reason"))
                     result = {"op_id": op_id, "entity": "remisiones", "local_id": data.get("local_id"), "server_id": remision.id, "folio_interno": remision.folio_interno, "status": "synced"}
                 else:
                     conflicts.append({"op_id": op_id, "entity": entity, "error": "Operacion no soportada en catalogo"})
@@ -234,7 +235,7 @@ def sync_batch(request: Request, payload: dict, db: Session = Depends(get_db), i
         if inventory_conflicts:
             conflicts.append({"op_id": op_id, "local_id": data.get("local_id"), "error": "conflicto_inventario", "conflicts": inventory_conflicts})
             continue
-        muestra = create_sample_from_payload(db, data, device_id, None)
+        muestra = create_sample_from_payload(db, data, device_id, actor_id)
         result = {"op_id": op_id, "entity": "muestras_campo", "local_id": data.get("local_id"), "server_id": muestra.id, "folio": muestra.folio, "codigo_muestra": muestra.codigo_muestra, "status": "synced"}
         db.add(
             m.SyncOperation(

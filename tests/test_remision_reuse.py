@@ -4,6 +4,10 @@ from app import models as m
 from app.database import SessionLocal
 
 
+def auth(role):
+    return {"X-Role": role, "X-User-Email": f"{role}@lims.local"}
+
+
 def available_codes(client, mold, limit=10):
     bootstrap = client.get("/api/catalogs/bootstrap").json()
     inventory = bootstrap.get("inventario_disponible") or []
@@ -91,7 +95,7 @@ def test_sync_reuses_remision_within_batch(client):
     operations.append({"op_id": "op-sample-reuse-1", "entity": "muestras_campo", "action": "upsert", "local_id": "sample-reuse-1", "base_version": 1, "data": reuse_sample("sample-reuse-1", codes[:4])})
     operations.append({"op_id": "op-sample-reuse-2", "entity": "muestras_campo", "action": "upsert", "local_id": "sample-reuse-2", "base_version": 1, "data": reuse_sample("sample-reuse-2", codes[4:8])})
 
-    response = client.post("/api/sync/batches", json={"device_id": "device-reuse-1", "client_clock": "2026-08-18T23:59:00-05:00", "operations": operations}, headers={"Idempotency-Key": "device-reuse-1:batch-1"})
+    response = client.post("/api/sync/batches", json={"device_id": "device-reuse-1", "client_clock": "2026-08-18T23:59:00-05:00", "operations": operations}, headers=auth("jefatura_laboratorio") | {"Idempotency-Key": "device-reuse-1:batch-1"})
     body = response.json()
     assert response.status_code == 200
     assert body["conflicts"] == []
@@ -116,9 +120,9 @@ def test_sync_retry_duplicate_remision_is_reused(client):
     codes = available_codes(client, "E-15x30", limit=4)
     operations = catalog_ops()
     operations.append({"op_id": "op-sample-reuse-3", "entity": "muestras_campo", "action": "upsert", "local_id": "sample-reuse-3", "base_version": 1, "data": reuse_sample("sample-reuse-3", codes[:4])})
-    client.post("/api/sync/batches", json={"device_id": "device-reuse-2", "client_clock": "2026-08-18T23:59:00-05:00", "operations": operations}, headers={"Idempotency-Key": "device-reuse-2:batch-1"})
+    client.post("/api/sync/batches", json={"device_id": "device-reuse-2", "client_clock": "2026-08-18T23:59:00-05:00", "operations": operations}, headers=auth("jefatura_laboratorio") | {"Idempotency-Key": "device-reuse-2:batch-1"})
 
-    retry = client.post("/api/sync/batches", json={"device_id": "device-reuse-2", "client_clock": "2026-08-18T23:59:00-05:00", "operations": [catalog_ops(remision_op_id="op-rem-reuse-retry")[2]]}, headers={"Idempotency-Key": "device-reuse-2:batch-retry"})
+    retry = client.post("/api/sync/batches", json={"device_id": "device-reuse-2", "client_clock": "2026-08-18T23:59:00-05:00", "operations": [catalog_ops(remision_op_id="op-rem-reuse-retry")[2]]}, headers=auth("jefatura_laboratorio") | {"Idempotency-Key": "device-reuse-2:batch-retry"})
     body = retry.json()
     assert retry.status_code == 200
     assert body["conflicts"] == []
@@ -133,7 +137,7 @@ def test_duplicate_remision_endpoint_returns_409_with_existing_id(client):
     codes = available_codes(client, "E-15x30", limit=4)
     operations = catalog_ops()
     operations.append({"op_id": "op-sample-reuse-4", "entity": "muestras_campo", "action": "upsert", "local_id": "sample-reuse-4", "base_version": 1, "data": reuse_sample("sample-reuse-4", codes[:4])})
-    client.post("/api/sync/batches", json={"device_id": "device-reuse-3", "client_clock": "2026-08-18T23:59:00-05:00", "operations": operations}, headers={"Idempotency-Key": "device-reuse-3:batch-1"})
+    client.post("/api/sync/batches", json={"device_id": "device-reuse-3", "client_clock": "2026-08-18T23:59:00-05:00", "operations": operations}, headers=auth("jefatura_laboratorio") | {"Idempotency-Key": "device-reuse-3:batch-1"})
 
     duplicate = client.post(
         "/api/remisiones",

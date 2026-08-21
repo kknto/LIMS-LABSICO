@@ -1,22 +1,22 @@
 <!-- AUTO-GENERADO por tools/analyze_project.py. NO editar a mano. -->
 # Resumen del proyecto
 
-Generado: 2026-08-19T17:26:00-05:00  
+Generado: 2026-08-21T11:04:08-05:00  
 Regenerar con: `python tools/analyze_project.py --all --report`
 
 ---
 
 # Resumen del proyecto — LIMS Concreto
 
-Generado: 2026-08-19T17:26:00-05:00
+Generado: 2026-08-21T11:04:08-05:00
 
 ## Indicadores
 
-- Archivos rastreados: **102** (16313 líneas)
-- Tablas: **28** | Enums: **21**
-- Endpoints: **73**
-- Funciones de negocio: **117**
-- Tests backend: **51** | Tests UI: **30**
+- Archivos rastreados: **111** (17779 líneas)
+- Tablas: **30** | Enums: **21**
+- Endpoints: **80**
+- Funciones de negocio: **130**
+- Tests backend: **63** | Tests UI: **30**
 - Marcadores pendientes: **3**
 
 ## Rutas de archivos
@@ -30,6 +30,7 @@ Generado: 2026-08-19T17:26:00-05:00
 - `app/migrations.py`
 - `app/models.py`
 - `app/routers/__init__.py`
+- `app/routers/auth.py`
 - `app/routers/catalogs.py`
 - `app/routers/deps.py`
 - `app/routers/ensayes.py`
@@ -44,8 +45,10 @@ Generado: 2026-08-19T17:26:00-05:00
 - `app/schemas/catalogos.py`
 - `app/schemas/muestras.py`
 - `app/services/__init__.py`
+- `app/services/auth.py`
 - `app/services/base.py`
 - `app/services/catalogos.py`
+- `app/services/configuracion.py`
 - `app/services/ensayes.py`
 - `app/services/equipos.py`
 - `app/services/importaciones.py`
@@ -53,15 +56,18 @@ Generado: 2026-08-19T17:26:00-05:00
 - `app/services/muestras.py`
 - `app/services/reportes.py`
 - `app/services/seed.py`
+- `app/services/storage.py`
 - `package.json`
 - `requirements.txt`
 - `tests/conftest.py`
+- `tests/test_auth_settings.py`
 - `tests/test_ensayes.py`
 - `tests/test_lims_flow.py`
 - `tests/test_remision_reuse.py`
 - `tests/ui_add_specimen.spec.js`
 - `tests/ui_cierre_muestra.spec.js`
 - `tests/ui_ensayes.spec.js`
+- `tests/ui_helpers.js`
 - `tests/ui_muestreo.spec.js`
 - `tools/__init__.py`
 - `tools/analyze_project.py`
@@ -80,7 +86,9 @@ Generado: 2026-08-19T17:26:00-05:00
 - `tools/analyzers/todos.py`
 - `web/app.js`
 - `web/index.html`
+- `web/js/admin.js`
 - `web/js/api.js`
+- `web/js/auth.js`
 - `web/js/catalogos.js`
 - `web/js/dom.js`
 - `web/js/ensayes.js`
@@ -106,6 +114,7 @@ Generado: 2026-08-19T17:26:00-05:00
 - `web/js/trazabilidad.js`
 - `web/manifest.json`
 - `web/styles.css`
+- `web/styles/auth.css`
 - `web/styles/base.css`
 - `web/styles/ensayes.css`
 - `web/styles/forms.css`

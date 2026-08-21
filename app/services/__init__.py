@@ -103,6 +103,11 @@ from .ensayes import (
     list_samples_without_report,
     serialize_ensaye_report,
 )
+from .configuracion import (
+    get_lab_settings,
+    serialize_lab_settings,
+    update_lab_settings,
+)
 from .reportes import (
     daily_break_report,
     emit_report_file,

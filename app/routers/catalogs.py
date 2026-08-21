@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import models as m
 from ..database import get_db
 from .deps import PUBLIC_BASE_URL, actor, require_role
-from ..services import as_enum, calibracion_vigente, create_cliente_catalog, create_obra_catalog, create_personal_catalog, create_remision_catalog, delete_cliente_catalog, delete_obra_catalog, delete_personal_catalog, delete_remision_catalog, get_or_create_personal, inventory_availability, seed_catalogs, serialize_cliente, serialize_inventory_item, serialize_obra, serialize_personal, serialize_remision, update_cliente_catalog, update_obra_catalog, update_personal_catalog, update_remision_catalog
+from ..services import as_enum, calibracion_vigente, create_audit, create_cliente_catalog, create_obra_catalog, create_personal_catalog, create_remision_catalog, delete_cliente_catalog, delete_obra_catalog, delete_personal_catalog, delete_remision_catalog, get_or_create_personal, inventory_availability, seed_catalogs, serialize_cliente, serialize_inventory_item, serialize_obra, serialize_personal, serialize_remision, update_cliente_catalog, update_obra_catalog, update_personal_catalog, update_remision_catalog
 
 router = APIRouter()
 
@@ -160,6 +160,26 @@ def patch_personal(person_id: str, payload: dict, db: Session = Depends(get_db),
     if not person:
         raise HTTPException(status_code=404, detail="Empleado no encontrado")
     update_personal_catalog(db, person, payload, user.id)
+    db.commit()
+    db.refresh(person)
+    return serialize_personal(person)
+
+@router.patch("/personal/{person_id}/password")
+def reset_personal_password(person_id: str, payload: dict, db: Session = Depends(get_db), user: m.Personal = Depends(actor)):
+    require_role(user, {m.PersonalRol.administrador})
+    person = db.get(m.Personal, person_id)
+    if not person:
+        raise HTTPException(status_code=404, detail="Empleado no encontrado")
+    new_password = payload.get("password")
+    must_change = bool(payload.get("must_change_password", True))
+    if not new_password:
+        raise HTTPException(status_code=422, detail="password requerido")
+    from ..services.auth import set_password
+    try:
+        set_password(db, person, new_password, must_change=must_change)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    create_audit(db, user.id, "personal", person.id, "reset_password", reason="Restablecimiento de credenciales")
     db.commit()
     db.refresh(person)
     return serialize_personal(person)

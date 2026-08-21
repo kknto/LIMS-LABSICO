@@ -1,4 +1,4 @@
-const CACHE_NAME = "lims-concreto-v22";
+const CACHE_NAME = "lims-concreto-v23";
 const ASSETS = [
   "/",
   "/index.html",
@@ -6,6 +6,7 @@ const ASSETS = [
   "/styles/base.css",
   "/styles/layout.css",
   "/styles/forms.css",
+  "/styles/auth.css",
   "/styles/muestreo/draft.css",
   "/styles/muestreo/evidence.css",
   "/styles/muestreo/panels.css",
@@ -21,6 +22,8 @@ const ASSETS = [
   "/styles/responsive.css",
   "/app.js?v=visual-4",
   "/js/api.js",
+  "/js/auth.js",
+  "/js/admin.js",
   "/js/catalogos.js",
   "/js/dom.js",
   "/js/ensayes.js",

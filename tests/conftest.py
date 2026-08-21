@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 os.environ["DATABASE_URL"] = "sqlite:///./data/test_lims.db"
+os.environ["LIMS_DEV_AUTH_HEADERS"] = "1"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest

@@ -1,14 +1,14 @@
 <!-- AUTO-GENERADO por tools/analyze_project.py. NO editar a mano. -->
 # Modelo de datos
 
-Generado: 2026-08-19T17:26:00-05:00  
+Generado: 2026-08-21T11:04:08-05:00  
 Regenerar con: `python tools/analyze_project.py --all --report`
 
 ---
 
 ## Modelo de datos
 
-Tablas: **28** | Enums: **21** | Índices: **17**
+Tablas: **30** | Enums: **21** | Índices: **17**
 
 ### Tablas
 
@@ -16,7 +16,8 @@ Tablas: **28** | Enums: **21** | Índices: **17**
 |---|---|---|---|---|
 | `Cliente` | `clientes` | 10 | 0 | no |
 | `Obra` | `obras` | 8 | 0 | sí |
-| `Personal` | `personal` | 8 | 0 | no |
+| `Personal` | `personal` | 12 | 0 | no |
+| `UserSession` | `user_sessions` | 10 | 0 | no |
 | `Concretera` | `concreteras` | 4 | 0 | no |
 | `Remision` | `remisiones` | 20 | 0 | sí |
 | `UbicacionLaboratorio` | `ubicaciones_laboratorio` | 6 | 0 | no |
@@ -35,6 +36,7 @@ Tablas: **28** | Enums: **21** | Índices: **17**
 | `ResultadoEnsaye` | `resultados_ensaye` | 18 | 0 | sí |
 | `EvidenciaDigital` | `evidencias_digitales` | 10 | 0 | sí |
 | `Informe` | `informes` | 17 | 0 | no |
+| `ConfiguracionLab` | `configuracion_lab` | 13 | 0 | no |
 | `Alerta` | `alertas` | 13 | 0 | no |
 | `AuditLog` | `audit_log` | 12 | 0 | no |
 | `ReglaEdadEnsaye` | `reglas_edad_ensaye` | 7 | 0 | sí |

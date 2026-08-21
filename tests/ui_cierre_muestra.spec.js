@@ -1,4 +1,9 @@
 const { test, expect } = require("@playwright/test");
+const { loginAs } = require("./ui_helpers.js");
+
+test.beforeEach(async ({ page }) => {
+  await loginAs(page);
+});
 
 const DRAFT_KEY = "lims.muestreoDraft";
 
@@ -153,6 +158,7 @@ test("remision repetida se reutiliza sin crear duplicado", async ({ page }) => {
   await page.locator("#obraSelect").selectOption("obra-1");
   await page.locator("#personalSelect").selectOption("per-1");
   await page.locator("#remisionSearch").fill("R-999");
+  await page.locator('input[name="fecha_muestreo"]').fill("2026-08-19T10:00");
   await page.locator('input[name="elemento"]').fill("Columna C-1");
 
   await page.getByRole("button", { name: "Cerrar muestra local" }).click();

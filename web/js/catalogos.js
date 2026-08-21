@@ -1,10 +1,11 @@
 import { $, escapeHtml, localDateTimeValue, normalizeText } from "./dom.js";
-import { updateMuestreoSummary } from "./muestreo.js";
+import { updateMuestreoSummary } from "./muestreo/resumen.js";
 import { rowKey } from "./records.js";
 import { selectedCliente, selectedObra, selectedPersonal, selectedRemision, state } from "./shared/state.js";
 import { sanitizePhoneValue, validatePhoneValue } from "./shared/ui.js";
 import { catalogClientCacheKey, getDeviceId, loadCatalogQueue, saveCatalogQueue, uuid } from "./store.js";
 import { notify, notifyError } from "./toast.js";
+import { authHeaders } from "./api.js";
 
 export function flattenClientCatalog(rows) {
   const clients = [];
@@ -521,12 +522,10 @@ export async function syncCatalogPending() {
   try {
     response = await fetch("/api/sync/batches", {
       method: "POST",
-      headers: {
+      headers: authHeaders({
         "Content-Type": "application/json",
         "Idempotency-Key": `${deviceId}:catalog-${uuid()}`,
-        "X-Role": "laboratorista_campo",
-        "X-User-Email": "campo@lims.local",
-      },
+      }),
       body: JSON.stringify({
         device_id: deviceId,
         client_clock: new Date().toISOString(),

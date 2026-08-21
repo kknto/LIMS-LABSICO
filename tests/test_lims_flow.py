@@ -77,8 +77,8 @@ def auth(role):
 
 
 def test_sync_batch_is_idempotent_and_creates_specimens(client):
-    first = client.post("/api/sync/batches", json=sync_payload(), headers={"Idempotency-Key": "device-qa-1:batch-1"})
-    second = client.post("/api/sync/batches", json=sync_payload(), headers={"Idempotency-Key": "device-qa-1:batch-1"})
+    first = client.post("/api/sync/batches", json=sync_payload(), headers=auth("jefatura_laboratorio") | {"Idempotency-Key": "device-qa-1:batch-1"})
+    second = client.post("/api/sync/batches", json=sync_payload(), headers=auth("jefatura_laboratorio") | {"Idempotency-Key": "device-qa-1:batch-1"})
 
     assert first.status_code == 200
     assert second.status_code == 200
@@ -244,7 +244,7 @@ def test_sync_batch_creates_personal_and_sample_with_local_id(client):
         payload["operations"][0],
     ]
 
-    response = client.post("/api/sync/batches", json=payload, headers={"Idempotency-Key": "device-personal:batch-1"})
+    response = client.post("/api/sync/batches", json=payload, headers=auth("jefatura_laboratorio") | {"Idempotency-Key": "device-personal:batch-1"})
     body = response.json()
     assert response.status_code == 200
     assert body["conflicts"] == []
@@ -288,7 +288,7 @@ def test_sync_batch_creates_cliente_obra_and_sample_with_local_ids(client):
         payload["operations"][0],
     ]
 
-    response = client.post("/api/sync/batches", json=payload, headers={"Idempotency-Key": "device-catalog:batch-1"})
+    response = client.post("/api/sync/batches", json=payload, headers=auth("jefatura_laboratorio") | {"Idempotency-Key": "device-catalog:batch-1"})
     body = response.json()
     assert response.status_code == 200
     assert body["conflicts"] == []
@@ -411,7 +411,7 @@ def test_sync_batch_creates_remision_and_sample_with_local_id(client):
         payload["operations"][0],
     ]
 
-    response = client.post("/api/sync/batches", json=payload, headers={"Idempotency-Key": "device-remision:batch-1"})
+    response = client.post("/api/sync/batches", json=payload, headers=auth("jefatura_laboratorio") | {"Idempotency-Key": "device-remision:batch-1"})
     body = response.json()
     assert response.status_code == 200
     assert body["conflicts"] == []

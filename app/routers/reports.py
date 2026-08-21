@@ -15,8 +15,21 @@ from .. import models as m
 from ..database import get_db
 from .deps import PUBLIC_BASE_URL, actor, qr_svg_response, require_role, sample_options
 from ..services import LOCAL_TZ, create_audit, daily_break_report, emit_report_file, next_folio, operation_summary, parse_dt, remision_traceability, serialize_remision, serialize_sample, traceability_search
+from ..services.configuracion import get_lab_settings, serialize_lab_settings, update_lab_settings
 
 router = APIRouter()
+
+@router.get("/settings")
+def get_settings(db: Session = Depends(get_db)):
+    return serialize_lab_settings(get_lab_settings(db))
+
+@router.patch("/settings")
+def patch_settings(payload: dict, db: Session = Depends(get_db), user: m.Personal = Depends(actor)):
+    require_role(user, {m.PersonalRol.administrador})
+    row = update_lab_settings(db, payload, user.id)
+    db.commit()
+    db.refresh(row)
+    return serialize_lab_settings(row)
 
 @router.get("/remisiones/{remision_id}/trazabilidad")
 def get_remision_trace(remision_id: str, db: Session = Depends(get_db)):
@@ -93,7 +106,8 @@ def emit_report(report_id: str, db: Session = Depends(get_db), user: m.Personal 
         .where(m.MuestraCampo.id == informe.muestra_id)
     )
     informe.qr_token = informe.qr_token or uuid.uuid4().hex
-    storage_key, pdf_hash = emit_report_file(informe, sample, PUBLIC_BASE_URL)
+    lab_settings = serialize_lab_settings(get_lab_settings(db))
+    storage_key, pdf_hash = emit_report_file(informe, sample, PUBLIC_BASE_URL, settings=lab_settings)
     informe.pdf_storage_key = storage_key
     informe.pdf_sha256 = pdf_hash
     informe.estado = m.InformeEstado.emitido

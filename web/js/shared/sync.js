@@ -1,4 +1,4 @@
-import { normalizeCatalogs } from "../api.js";
+import { authHeaders, normalizeCatalogs } from "../api.js";
 import { $, escapeHtml } from "../dom.js";
 import { populateCatalogSelects, loadClientCatalog, loadPeopleCatalog, loadRemisionCatalog, syncCatalogPending } from "../catalogos.js";
 import { refreshAllSpecimenSelects, updateWorkflowStates } from "../muestreo.js";
@@ -53,12 +53,10 @@ export async function syncPending() {
     try {
       const response = await fetch("/api/sync/batches", {
         method: "POST",
-        headers: {
+        headers: authHeaders({
           "Content-Type": "application/json",
           "Idempotency-Key": `${deviceId}:${item.batch_id}`,
-          "X-Role": "laboratorista_campo",
-          "X-User-Email": "campo@lims.local",
-        },
+        }),
         body: JSON.stringify({
           device_id: deviceId,
           client_clock: new Date().toISOString(),
@@ -144,7 +142,7 @@ export function printSampleLabels(sampleId) {
 
 export async function refreshServerData() {
   try {
-    const [samplesRes, alertsRes, catalogsRes] = await Promise.all([fetch("/api/muestras"), fetch("/api/alertas"), fetch("/api/catalogs/bootstrap")]);
+    const [samplesRes, alertsRes, catalogsRes] = await Promise.all([fetch("/api/muestras", { headers: authHeaders() }), fetch("/api/alertas", { headers: authHeaders() }), fetch("/api/catalogs/bootstrap", { headers: authHeaders() })]);
     const samplesPayload = await samplesRes.json();
     const alertsPayload = await alertsRes.json();
     const samples = Array.isArray(samplesPayload) ? samplesPayload : [];

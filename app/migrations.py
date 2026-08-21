@@ -68,6 +68,57 @@ def ensure_sqlite_schema(engine: Engine):
                 if name not in existing:
                     conn.execute(text(f"ALTER TABLE informes ADD COLUMN {name} {ddl}"))
 
+        if inspector.has_table("personal"):
+            existing = {column["name"] for column in inspector.get_columns("personal")}
+            additions = {
+                "password_hash": "VARCHAR(200)",
+                "must_change_password": "BOOLEAN NOT NULL DEFAULT 0",
+                "last_login_at": "DATETIME",
+            }
+            for name, ddl in additions.items():
+                if name not in existing:
+                    conn.execute(text(f"ALTER TABLE personal ADD COLUMN {name} {ddl}"))
+
+        conn.execute(
+            text(
+                """
+                CREATE TABLE IF NOT EXISTS user_sessions (
+                    id VARCHAR(36) PRIMARY KEY,
+                    personal_id VARCHAR(36) NOT NULL,
+                    token_hash VARCHAR(64) NOT NULL UNIQUE,
+                    expires_at DATETIME NOT NULL,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
+                    last_used_at DATETIME,
+                    ip_address VARCHAR(80),
+                    user_agent TEXT,
+                    is_active BOOLEAN NOT NULL DEFAULT 1,
+                    FOREIGN KEY(personal_id) REFERENCES personal(id)
+                )
+                """
+            )
+        )
+        conn.execute(
+            text(
+                """
+                CREATE TABLE IF NOT EXISTS configuracion_lab (
+                    id VARCHAR(36) PRIMARY KEY,
+                    nombre VARCHAR(220) NOT NULL DEFAULT 'Laboratorio de Concreto y Control de Calidad',
+                    lema VARCHAR(220) NOT NULL DEFAULT 'Soporte Técnico Especializado',
+                    web VARCHAR(240) NOT NULL DEFAULT 'Visita nuestra página Web',
+                    emisor VARCHAR(180) NOT NULL DEFAULT 'Ing. Civil. Israel Canto Sansores',
+                    emisor_cedula VARCHAR(120) NOT NULL DEFAULT 'Céd. Prof. 02142855',
+                    emisor_aci VARCHAR(180) NOT NULL DEFAULT 'ID American Concrete Institute',
+                    coordinador VARCHAR(180) NOT NULL DEFAULT 'Arq. Carlos Perez Ortiz',
+                    coordinador_rol VARCHAR(180) NOT NULL DEFAULT 'Coordinación de Operaciones',
+                    direccion TEXT,
+                    telefono VARCHAR(40),
+                    email VARCHAR(160),
+                    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL
+                )
+                """
+            )
+        )
+
         conn.execute(
             text(
                 """

@@ -1,6 +1,6 @@
 import { state } from "./shared/state.js";
 import { refreshServerData } from "./shared/sync.js";
-import { fetchJson } from "./api.js";
+import { authHeaders, fetchJson } from "./api.js";
 import { $, escapeHtml } from "./dom.js";
 import { setText } from "./shared/ui.js";
 import { notify, notifyError } from "./toast.js";
@@ -86,7 +86,7 @@ export async function analyzeCsvImport() {
   form.append("file", file);
   const response = await fetch("/api/importaciones/csv/analizar", {
     method: "POST",
-    headers: { "X-Role": "jefatura_laboratorio", "X-User-Email": "jefatura@lims.local" },
+    headers: authHeaders(),
     body: form,
   });
   const payload = await response.json().catch(() => null);
@@ -100,7 +100,7 @@ export async function previewCsvImport() {
   if (!state.csvImportState?.id) return notifyError("Analice primero un CSV.");
   const result = await fetchJson(`/api/importaciones/${encodeURIComponent(state.csvImportState.id)}/previsualizar`, {
     method: "POST",
-    headers: { "X-Role": "jefatura_laboratorio", "X-User-Email": "jefatura@lims.local" },
+    headers: authHeaders(),
   });
   state.csvImportState = result.importacion;
   renderCsvImport(state.csvImportState, result);
@@ -111,7 +111,7 @@ export async function executeCsvImport() {
   if (!state.csvImportState?.id) return notifyError("Analice primero un CSV.");
   const result = await fetchJson(`/api/importaciones/${encodeURIComponent(state.csvImportState.id)}/ejecutar`, {
     method: "POST",
-    headers: { "X-Role": "jefatura_laboratorio", "X-User-Email": "jefatura@lims.local" },
+    headers: authHeaders(),
   });
   state.csvImportState = await fetchJson(`/api/importaciones/${encodeURIComponent(state.csvImportState.id)}`);
   renderCsvImport(state.csvImportState, result);

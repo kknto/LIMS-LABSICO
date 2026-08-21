@@ -86,6 +86,9 @@ def serialize_personal(personal: m.Personal) -> dict:
         "numero_acreditacion": personal.numero_acreditacion,
         "empresa": personal.empresa,
         "is_active": personal.is_active,
+        "has_login": bool(personal.password_hash),
+        "must_change_password": personal.must_change_password,
+        "last_login_at": personal.last_login_at.isoformat() if personal.last_login_at else None,
         "sync_version": 1,
     }
 
@@ -336,6 +339,10 @@ def create_personal_catalog(db: Session, payload: dict, actor_id: str | None = N
         empresa=cleaned.get("empresa"),
         is_active=bool(cleaned.get("is_active", True)),
     )
+    password = payload.get("password")
+    if password:
+        from .auth import set_password
+        set_password(db, person, password, must_change=True)
     db.add(person)
     db.flush()
     create_audit(db, actor_id, "personal", person.id, "crear", after=serialize_personal(person))

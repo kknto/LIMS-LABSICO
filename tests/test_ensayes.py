@@ -9,7 +9,7 @@ import hashlib
 
 
 def _create_muestra(client, local_id="ensayes-sample-1"):
-    resp = client.post("/api/sync/batches", json=sync_payload(local_id=local_id, op_id=f"op-{local_id}", device_id="device-ensayes"), headers={"Idempotency-Key": f"device-ensayes:{local_id}"})
+    resp = client.post("/api/sync/batches", json=sync_payload(local_id=local_id, op_id=f"op-{local_id}", device_id="device-ensayes"), headers=auth("tecnico_laboratorio") | {"Idempotency-Key": f"device-ensayes:{local_id}"})
     assert resp.status_code == 200
     return resp.json()["results"][0]["server_id"]
 

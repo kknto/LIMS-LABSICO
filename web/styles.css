@@ -1,6 +1,7 @@
 @import url("/styles/base.css");
 @import url("/styles/layout.css");
 @import url("/styles/forms.css");
+@import url("/styles/auth.css");
 @import url("/styles/muestreo/stepper.css");
 @import url("/styles/muestreo/panels.css");
 @import url("/styles/muestreo/specimens.css");

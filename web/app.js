@@ -1,4 +1,6 @@
-import { normalizeCatalogs } from "./js/api.js";
+import { authHeaders, normalizeCatalogs } from "./js/api.js";
+import { bindAuthUi, requireAuth } from "./js/auth.js";
+import { bindAdminUi, loadAdmin } from "./js/admin.js";
 import { $, $$, escapeHtml, localDateTimeValue, todayValue } from "./js/dom.js";
 import { bindCatalogUi, loadClientCatalog, loadPeopleCatalog, loadRemisionCatalog, populateCatalogSelects } from "./js/catalogos.js";
 import { addSpecimen, bindDraftAutoSave, bindMuestreoUi, buildSample, clearDraft, hideLastSampleConfirmation, resetMuestreoForm, restoreDraft, setupEvidenceUi, showLastSampleConfirmation, updateMuestreoSummary } from "./js/muestreo.js";
@@ -35,6 +37,9 @@ function activateTab(tab) {
   }
   if (tab === "ensayes") {
     loadEnsayeReports().catch(notifyError);
+  }
+  if (tab === "admin") {
+    loadAdmin().catch(notifyError);
   }
 }
 
@@ -103,17 +108,12 @@ function bindOperationUi() {
   renderCsvImport(null);
 }
 
-async function init() {
-  setupTabs();
-  bindCatalogUi();
-  bindInventoryUi();
-  bindDailyBreakReportUi();
-  bindEnsayeUi();
-  bindOperationUi();
-  setupEvidenceUi();
-  bindMuestreoUi();
+let appStarted = false;
+async function startApp() {
+  if (appStarted) return;
+  appStarted = true;
   try {
-    const response = await fetch("/api/catalogs/bootstrap");
+    const response = await fetch("/api/catalogs/bootstrap", { headers: authHeaders() });
     state.catalogCache = normalizeCatalogs(await response.json());
   } catch {
     state.catalogCache = normalizeCatalogs({});
@@ -208,6 +208,24 @@ async function init() {
   renderQueue();
   resetInventoryForm();
   await refreshServerData();
+}
+
+async function init() {
+  setupTabs();
+  bindCatalogUi();
+  bindInventoryUi();
+  bindDailyBreakReportUi();
+  bindEnsayeUi();
+  bindOperationUi();
+  setupEvidenceUi();
+  bindMuestreoUi();
+  bindAuthUi();
+  bindAdminUi();
+  const authenticated = await requireAuth();
+  if (authenticated) {
+    await startApp();
+  }
+  window.addEventListener("lims:authenticated", () => startApp().catch(notifyError));
 }
 
 init();

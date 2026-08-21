@@ -55,9 +55,9 @@ app/
   routers/           # Endpoints por dominio (deps, catalogs, samples, inventory, specimen, reports, imports, sync)
   api.py             # Agregador: define APIRouter(prefix="/api"), incluye los routers + /health
 web/
-  index.html         # SPA, tabs: muestreo, inventario, tablero, trazabilidad, rupturas, ensayes, migración
+  index.html         # SPA, tabs: muestreo, inventario, tablero, trazabilidad, rupturas, ensayes, migración, admin
   app.js             # Orquestador: solo setupTabs, activateTab, bindOperationUi, init
-  js/                # Un módulo por dominio (muestreo, catalogos, inventario, tablero, trazabilidad, rupturas, ensayes, migracion, operacion, api, dom, records, store, toast)
+  js/                # Un módulo por dominio (muestreo, catalogos, inventario, tablero, trazabilidad, rupturas, ensayes, migracion, operacion, api, auth, admin, dom, records, store, toast)
   js/muestreo/       # Submódulos de muestreo (especimenes, validacion, resumen, evidencia, build, draft, reset); muestreo.js es barrel
   js/shared/         # state (objeto de estado), ui (helpers), sync (renderQueue, syncPending, refreshServerData, printSampleLabels, setNetworkStatus, updateInventoryNotice)
   sw.js              # Service Worker (cache app-shell; ASSETS incluye js/shared/*, js/muestreo/* y js/ensayes.js)
@@ -78,6 +78,13 @@ docs/analysis/       # reportes generados (NO editar a mano)
   únicos pero NO son PK.
 - **Baja lógica**: catálogos usan `is_active`; nunca borrado físico.
 - **Auditoría**: toda mutación sensible registra `AuditLog` (`create_audit`).
+- **Auth**: login Bearer con token opaco (`UserSession`, solo sha256 en BD, TTL 30 días);
+  hash PBKDF2 en `Personal`. Todas las mutaciones y `/api/sync/*` exigen `actor`; los headers
+  dev `X-Role/X-User-Email` solo se aceptan con `LIMS_DEV_AUTH_HEADERS=1`. Las lecturas GET
+  (bootstrap, listas) siguen públicas a propósito: preservan el flujo offline/PWA; si se
+  endurecen, primero hay que resolver el arranque sin sesión. El frontend guarda la sesión en
+  `localStorage["lims.session"]`, inyecta Bearer en `fetchJson`/`authHeaders` y ante red caída
+  arranca con la sesión cacheada (`requireAuth` en `js/auth.js`).
 - **Sync offline**: entidades sincronizables llevan `origen_dispositivo_id` +
   `client_local_id` (UNIQUE compuesto) y `sync_version` (optimistic locking). La idempotencia
   vive en `SyncOperation` (device_id + op_id UNIQUE). Conflicto de moldes -> `conflicto_inventario`.

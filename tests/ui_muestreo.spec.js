@@ -1,4 +1,9 @@
 const { test, expect } = require("@playwright/test");
+const { loginAs } = require("./ui_helpers.js");
+
+test.beforeEach(async ({ page }) => {
+  await loginAs(page);
+});
 
 const DRAFT_KEY = "lims.muestreoDraft";
 

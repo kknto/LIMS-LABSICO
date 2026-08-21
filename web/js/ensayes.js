@@ -4,8 +4,6 @@ import { $, escapeHtml, localDateTimeValue } from "./dom.js";
 import { notify, notifyError } from "./toast.js";
 
 const FALLA_OPTIONS = ["Cono", "Corte", "Cono y corte", "Hendidura", "Horizontal", "Otro"];
-const TECNICO_HEADERS = { "X-Role": "tecnico_laboratorio", "X-User-Email": "tecnico@lims.local" };
-const JEFATURA_HEADERS = { "X-Role": "jefatura_laboratorio", "X-User-Email": "jefatura@lims.local" };
 
 function jsonHeaders() {
   return { "Content-Type": "application/json" };
@@ -181,7 +179,7 @@ export async function saveEnsayeResult() {
     tipo_falla: $("#ensayeFalla").value,
     observaciones: $("#ensayeObservaciones").value,
   };
-  await fetchJson(`/api/especimenes/${specimenId}/ensaye`, { method: "POST", headers: { ...jsonHeaders(), ...TECNICO_HEADERS }, body: JSON.stringify(payload) });
+  await fetchJson(`/api/especimenes/${specimenId}/ensaye`, { method: "POST", headers: jsonHeaders(), body: JSON.stringify(payload) });
   notify("Resultado de ruptura guardado.", "success", "Ensaye registrado");
   capture.hidden = true;
   await loadEnsayeReports();
@@ -189,7 +187,7 @@ export async function saveEnsayeResult() {
 }
 
 export async function emitEnsayeReport(reportId) {
-  const result = await fetchJson(`/api/informes/${reportId}/emitir`, { method: "POST", headers: JEFATURA_HEADERS });
+  const result = await fetchJson(`/api/informes/${reportId}/emitir`, { method: "POST" });
   notify(`Informe ${result.folio} emitido con QR para verificacion.`, "success", "Reporte emitido");
   await loadEnsayeReports();
   await openEnsayeReport(reportId);
@@ -211,7 +209,7 @@ export async function createEnsayeReport() {
   const select = $("#ensayeSampleSelect");
   const muestraId = select?.value;
   if (!muestraId) return notifyError("No hay muestra seleccionada.");
-  const report = await fetchJson("/api/ensayes/reportes", { method: "POST", headers: { ...jsonHeaders(), ...TECNICO_HEADERS }, body: JSON.stringify({ muestra_id: muestraId }) });
+  const report = await fetchJson("/api/ensayes/reportes", { method: "POST", headers: jsonHeaders(), body: JSON.stringify({ muestra_id: muestraId }) });
   notify(`Reporte ${report.folio} creado.`, "success", "Reporte generado");
   $("#newEnsayeReportDialog")?.close();
   await loadEnsayeReports();

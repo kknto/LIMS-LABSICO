@@ -9,8 +9,13 @@ from sqlalchemy.orm import Session, selectinload
 from .. import models as m
 from ..database import get_db
 from ..services import as_enum, get_or_create_personal, stable_json
+from ..services.auth import get_user_for_token
 
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "http://127.0.0.1:8001"
+
+
+def _dev_auth_headers_enabled() -> bool:
+    return os.getenv("LIMS_DEV_AUTH_HEADERS", "").lower() in ("1", "true", "yes")
 
 
 def sample_options():
@@ -32,20 +37,39 @@ def qr_svg_response(url: str) -> Response:
     segno.make(url).save(buffer, kind="svg", scale=5, xmldecl=False)
     return Response(content=buffer.getvalue(), media_type="image/svg+xml")
 
+def _bearer_token(authorization: str | None) -> str | None:
+    if not authorization:
+        return None
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not token.strip():
+        return None
+    return token.strip()
+
+
 def actor(
     db: Session = Depends(get_db),
+    authorization: str | None = Header(default=None),
     x_user_email: str | None = Header(default=None),
     x_role: str | None = Header(default=None),
 ):
-    email = x_user_email or "admin@lims.local"
-    role = as_enum(m.PersonalRol, x_role, m.PersonalRol.administrador)
-    user = db.scalar(select(m.Personal).where(m.Personal.email == email))
-    if not user:
-        user = m.Personal(nombre=email.split("@")[0], email=email, rol=role)
-        db.add(user)
+    token = _bearer_token(authorization)
+    if token:
+        user = get_user_for_token(db, token)
+        if not user:
+            raise HTTPException(status_code=401, detail="Sesión inválida o expirada")
         db.commit()
-        db.refresh(user)
-    return user
+        return user
+    if _dev_auth_headers_enabled():
+        email = x_user_email or "admin@lims.local"
+        role = as_enum(m.PersonalRol, x_role, m.PersonalRol.laboratorista_campo)
+        user = db.scalar(select(m.Personal).where(m.Personal.email == email))
+        if not user:
+            user = m.Personal(nombre=email.split("@")[0], email=email, rol=role)
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+        return user
+    raise HTTPException(status_code=401, detail="Autenticación requerida")
 
 def require_role(user: m.Personal, allowed: set[m.PersonalRol]):
     if user.rol not in allowed:

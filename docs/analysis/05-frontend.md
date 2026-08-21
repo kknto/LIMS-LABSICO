@@ -1,23 +1,71 @@
 <!-- AUTO-GENERADO por tools/analyze_project.py. NO editar a mano. -->
 # Frontend (PWA)
 
-Generado: 2026-08-19T17:26:00-05:00  
+Generado: 2026-08-21T11:04:09-05:00  
 Regenerar con: `python tools/analyze_project.py --all --report`
 
 ---
 
 ## Frontend (PWA)
 
-Módulos JS: **24** | `app.js`: **213** líneas | SW cache: **lims-concreto-v22** (45 assets)
+Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23** (48 assets)
 
-### `web/js/api.js` (17 líneas)
+### `web/js/admin.js` (222 líneas)
+
+| Función | Argumentos |
+|---|---|
+| `rolLabel` | `rol` |
+| `loadUsers` | `` |
+| `renderUsers` | `` |
+| `createUser` | `event` |
+| `resetPassword` | `event` |
+| `toggleUser` | `userId` |
+| `loadSettings` | `` |
+| `saveSettings` | `event` |
+| `loadAudit` | `` |
+| `bindAdminUi` | `` |
+| `loadAdmin` | `` |
+
+- importa `state` de `./shared/state.js`
+- importa `fetchJson` de `./api.js`
+- importa `$, escapeHtml` de `./dom.js`
+- importa `notify, notifyError` de `./toast.js`
+
+- Llamadas API: `/api/auditoria`, `/api/personal`, `/api/settings`
+
+### `web/js/api.js` (35 líneas)
 
 | Función | Argumentos |
 |---|---|
 | `fetchJson` | `url, options = {}` |
+| `authHeaders` | `extra = {}` |
 | `normalizeCatalogs` | `data` |
 
-### `web/js/catalogos.js` (703 líneas)
+- importa `getToken, handleUnauthorized` de `./auth.js`
+
+### `web/js/auth.js` (216 líneas)
+
+| Función | Argumentos |
+|---|---|
+| `getSession` | `` |
+| `getUser` | `` |
+| `getToken` | `` |
+| `setSession` | `payload` |
+| `clearSession` | `` |
+| `updateUserBadge` | `` |
+| `showLogin` | `` |
+| `hideLogin` | `` |
+| `login` | `email, password` |
+| `logout` | `` |
+| `changePassword` | `currentPassword, newPassword` |
+| `requireAuth` | `` |
+| `handleUnauthorized` | `` |
+| `bindAuthUi` | `` |
+
+- importa `$` de `./dom.js`
+- importa `notify, notifyError` de `./toast.js`
+
+### `web/js/catalogos.js` (702 líneas)
 
 | Función | Argumentos |
 |---|---|
@@ -52,12 +100,13 @@ Módulos JS: **24** | `app.js`: **213** líneas | SW cache: **lims-concreto-v22*
 | `populateCatalogSelects` | `` |
 
 - importa `$, escapeHtml, localDateTimeValue, normalizeText` de `./dom.js`
-- importa `updateMuestreoSummary` de `./muestreo.js`
+- importa `updateMuestreoSummary` de `./muestreo/resumen.js`
 - importa `rowKey` de `./records.js`
 - importa `selectedCliente, selectedObra, selectedPersonal, selectedRemision, state` de `./shared/state.js`
 - importa `sanitizePhoneValue, validatePhoneValue` de `./shared/ui.js`
 - importa `catalogClientCacheKey, getDeviceId, loadCatalogQueue, saveCatalogQueue, uuid` de `./store.js`
 - importa `notify, notifyError` de `./toast.js`
+- importa `authHeaders` de `./api.js`
 
 ### `web/js/dom.js` (29 líneas)
 
@@ -71,7 +120,7 @@ Módulos JS: **24** | `app.js`: **213** líneas | SW cache: **lims-concreto-v22*
 | `$` | `` |
 | `$$` | `` |
 
-### `web/js/ensayes.js` (250 líneas)
+### `web/js/ensayes.js` (248 líneas)
 
 | Función | Argumentos |
 |---|---|
@@ -98,7 +147,7 @@ Módulos JS: **24** | `app.js`: **213** líneas | SW cache: **lims-concreto-v22*
 
 - Llamadas API: `/api/ensayes/muestras-sin-reporte`, `/api/ensayes/reportes`
 
-### `web/js/inventario.js` (247 líneas)
+### `web/js/inventario.js` (248 líneas)
 
 | Función | Argumentos |
 |---|---|
@@ -124,6 +173,7 @@ Módulos JS: **24** | `app.js`: **213** líneas | SW cache: **lims-concreto-v22*
 - importa `$, escapeHtml, todayValue` de `./dom.js`
 - importa `statusBadge` de `./shared/ui.js`
 - importa `notify, notifyError` de `./toast.js`
+- importa `authHeaders` de `./api.js`
 
 ### `web/js/migracion.js` (130 líneas)
 
@@ -139,7 +189,7 @@ Módulos JS: **24** | `app.js`: **213** líneas | SW cache: **lims-concreto-v22*
 
 - importa `state` de `./shared/state.js`
 - importa `refreshServerData` de `./shared/sync.js`
-- importa `fetchJson` de `./api.js`
+- importa `authHeaders, fetchJson` de `./api.js`
 - importa `$, escapeHtml` de `./dom.js`
 - importa `setText` de `./shared/ui.js`
 - importa `notify, notifyError` de `./toast.js`
@@ -307,7 +357,7 @@ Módulos JS: **24** | `app.js`: **213** líneas | SW cache: **lims-concreto-v22*
 - importa `setText` de `./shared/ui.js`
 - importa `notifyError` de `./toast.js`
 
-### `web/js/shared/state.js` (46 líneas)
+### `web/js/shared/state.js` (49 líneas)
 
 | Función | Argumentos |
 |---|---|
@@ -318,7 +368,7 @@ Módulos JS: **24** | `app.js`: **213** líneas | SW cache: **lims-concreto-v22*
 
 - importa `rowKey` de `../records.js`
 
-### `web/js/shared/sync.js` (206 líneas)
+### `web/js/shared/sync.js` (204 líneas)
 
 | Función | Argumentos |
 |---|---|
@@ -329,7 +379,7 @@ Módulos JS: **24** | `app.js`: **213** líneas | SW cache: **lims-concreto-v22*
 | `setNetworkStatus` | `` |
 | `updateInventoryNotice` | `` |
 
-- importa `normalizeCatalogs` de `../api.js`
+- importa `authHeaders, normalizeCatalogs` de `../api.js`
 - importa `$, escapeHtml` de `../dom.js`
 - importa `populateCatalogSelects, loadClientCatalog, loadPeopleCatalog, loadRemisionCatalog, syncCatalogPending` de `../catalogos.js`
 - importa `refreshAllSpecimenSelects, updateWorkflowStates` de `../muestreo.js`
@@ -376,7 +426,7 @@ Módulos JS: **24** | `app.js`: **213** líneas | SW cache: **lims-concreto-v22*
 
 - importa `state` de `./shared/state.js`
 - importa `refreshServerData` de `./shared/sync.js`
-- importa `fetchJson` de `./api.js`
+- importa `authHeaders, fetchJson` de `./api.js`
 - importa `$, escapeHtml, todayValue` de `./dom.js`
 - importa `setText` de `./shared/ui.js`
 - importa `loadQueue` de `./store.js`

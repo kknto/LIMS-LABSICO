@@ -255,7 +255,28 @@ class Personal(TimestampMixin, Base):
     telefono: Mapped[str | None] = mapped_column(String(30))
     numero_acreditacion: Mapped[str | None] = mapped_column(String(80))
     empresa: Mapped[str | None] = mapped_column(String(180))
+    password_hash: Mapped[str | None] = mapped_column(String(200))
+    must_change_password: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    last_login_at: Mapped[object | None] = mapped_column(DateTime(timezone=True))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+    sessions: Mapped[list["UserSession"]] = relationship(back_populates="personal", cascade="all, delete-orphan")
+
+
+class UserSession(Base):
+    __tablename__ = "user_sessions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
+    personal_id: Mapped[str] = mapped_column(ForeignKey("personal.id"), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    expires_at: Mapped[object] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    last_used_at: Mapped[object | None] = mapped_column(DateTime(timezone=True))
+    ip_address: Mapped[str | None] = mapped_column(String(80))
+    user_agent: Mapped[str | None] = mapped_column(Text)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+    personal: Mapped[Personal] = relationship(back_populates="sessions")
 
 
 class Concretera(TimestampMixin, Base):
@@ -647,6 +668,25 @@ class Informe(TimestampMixin, Base):
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
     muestra: Mapped["MuestraCampo | None"] = relationship()
+
+
+# ---- Configuración del laboratorio -----------------------------------------
+class ConfiguracionLab(Base):
+    __tablename__ = "configuracion_lab"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default="lab")
+    nombre: Mapped[str] = mapped_column(String(220), nullable=False, default="Laboratorio de Concreto y Control de Calidad")
+    lema: Mapped[str] = mapped_column(String(220), nullable=False, default="Soporte Técnico Especializado")
+    web: Mapped[str] = mapped_column(String(240), nullable=False, default="Visita nuestra página Web")
+    emisor: Mapped[str] = mapped_column(String(180), nullable=False, default="Ing. Civil. Israel Canto Sansores")
+    emisor_cedula: Mapped[str] = mapped_column(String(120), nullable=False, default="Céd. Prof. 02142855")
+    emisor_aci: Mapped[str] = mapped_column(String(180), nullable=False, default="ID American Concrete Institute")
+    coordinador: Mapped[str] = mapped_column(String(180), nullable=False, default="Arq. Carlos Perez Ortiz")
+    coordinador_rol: Mapped[str] = mapped_column(String(180), nullable=False, default="Coordinación de Operaciones")
+    direccion: Mapped[str | None] = mapped_column(Text)
+    telefono: Mapped[str | None] = mapped_column(String(40))
+    email: Mapped[str | None] = mapped_column(String(160))
+    updated_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
 
 
 # ---- Alertas, auditoría y reglas --------------------------------------------

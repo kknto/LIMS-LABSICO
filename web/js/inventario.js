@@ -3,6 +3,7 @@ import { refreshServerData } from "./shared/sync.js";
 import { $, escapeHtml, todayValue } from "./dom.js";
 import { statusBadge } from "./shared/ui.js";
 import { notify, notifyError } from "./toast.js";
+import { authHeaders } from "./api.js";
 
 export function inventoryCalibrationLabel(item) {
   if (!item?.requiere_calibracion) return "no_requiere";
@@ -131,7 +132,7 @@ export async function saveInventory(event) {
   delete payload.id;
   const response = await fetch(id ? `/api/inventario/${id}` : "/api/inventario", {
     method: id ? "PATCH" : "POST",
-    headers: { "Content-Type": "application/json", "X-Role": "jefatura_laboratorio", "X-User-Email": "jefatura@lims.local" },
+    headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(payload),
   });
   if (!response.ok) throw new Error((await response.json()).detail || "No se pudo guardar inventario");
@@ -143,7 +144,7 @@ export async function saveInventory(event) {
 export async function moveInventory(id, estado, motivo = "") {
   const response = await fetch(`/api/inventario/${id}/movimientos`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-Role": "jefatura_laboratorio", "X-User-Email": "jefatura@lims.local" },
+    headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({ estado, motivo }),
   });
   if (!response.ok) throw new Error((await response.json()).detail || "No se pudo cambiar estado");
@@ -154,7 +155,7 @@ export async function moveInventory(id, estado, motivo = "") {
 export async function deleteInventory(id) {
   const response = await fetch(`/api/inventario/${id}`, {
     method: "DELETE",
-    headers: { "X-Role": "jefatura_laboratorio", "X-User-Email": "jefatura@lims.local" },
+    headers: authHeaders(),
   });
   if (!response.ok) throw new Error((await response.json()).detail || "No se pudo dar de baja");
   await refreshServerData();
@@ -204,7 +205,7 @@ export async function saveMaintenance(event) {
   };
   const created = await fetch(`/api/inventario/${itemId}/mantenimientos`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-Role": "jefatura_laboratorio", "X-User-Email": "jefatura@lims.local" },
+    headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(createPayload),
   });
   if (!created.ok) throw new Error((await created.json()).detail || "No se pudo crear mantenimiento");
@@ -220,7 +221,7 @@ export async function saveMaintenance(event) {
     };
     const closed = await fetch(`/api/mantenimientos/${row.id}/cerrar`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Role": "jefatura_laboratorio", "X-User-Email": "jefatura@lims.local" },
+      headers: authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify(closePayload),
     });
     if (!closed.ok) throw new Error((await closed.json()).detail || "No se pudo cerrar mantenimiento");

@@ -1,9 +1,6 @@
 """ensayes: endpoints del modulo de reportes de ensaye por muestra."""
 
-import os
-
-from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -16,6 +13,7 @@ from ..services import (
     list_samples_without_report,
     serialize_ensaye_report,
 )
+from ..services.storage import storage_open
 from .deps import PUBLIC_BASE_URL, actor, require_role
 
 router = APIRouter()
@@ -50,11 +48,11 @@ def reporte_archivo(report_id: str, db: Session = Depends(get_db)):
     informe = db.get(m.Informe, report_id)
     if not informe:
         raise HTTPException(status_code=404, detail="Reporte no encontrado")
-    if not informe.pdf_storage_key or not os.path.exists(informe.pdf_storage_key):
+    data = storage_open(informe.pdf_storage_key)
+    if data is None:
         raise HTTPException(status_code=404, detail="El informe aun no ha sido emitido")
-    filename = os.path.basename(informe.pdf_storage_key)
-    media_type = "application/pdf" if filename.lower().endswith(".pdf") else "text/plain; charset=utf-8"
-    return FileResponse(informe.pdf_storage_key, media_type=media_type, filename=filename)
+    filename = f"{informe.folio}.pdf"
+    return Response(content=data, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
 @router.get("/ensayes/reportes/{report_id}")

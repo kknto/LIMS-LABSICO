@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#255c55" />
     <link rel="icon" href="data:," />
     <link rel="manifest" href="/manifest.json" />
-    <link rel="stylesheet" href="/styles.css?v=visual-3" />
+    <link rel="stylesheet" href="/styles.css?v=visual-4" />
     <title>LIMS Concreto</title>
   </head>
   <body>
@@ -19,6 +19,7 @@
         <span id="netStatus" class="status-pill info">Verificando red</span>
         <span id="topPendingStatus" class="status-pill neutral">0 pendientes</span>
         <button id="syncBtn" class="primary-action" type="button" title="Sincronizar pendientes">Sincronizar</button>
+        <button id="logoutBtn" class="secondary-action" type="button" title="Cerrar sesion">Salir</button>
       </div>
     </header>
     <div id="toastHost" class="toast-host" aria-live="polite" aria-atomic="true"></div>
@@ -32,6 +33,7 @@
         <button class="tab-btn" type="button" data-tab="rupturas">Rupturas</button>
         <button class="tab-btn" type="button" data-tab="ensayes">Ensayes</button>
         <button class="tab-btn" type="button" data-tab="migracion">Migracion</button>
+        <button class="tab-btn" type="button" data-tab="admin">Administracion</button>
       </nav>
 
       <section id="tab-muestreo" class="tab-panel active">
@@ -785,8 +787,128 @@
           </div>
         </section>
       </section>
+
+      <section id="tab-admin" class="tab-panel">
+        <div class="section-head page-head">
+          <div>
+            <span class="eyebrow">Configuracion</span>
+            <h2>Administracion</h2>
+          </div>
+          <div class="context-stack">
+            <span id="userBadge" class="status-pill neutral">Sesion</span>
+          </div>
+        </div>
+
+        <div class="admin-grid">
+          <div class="panel-card">
+            <div class="panel-card-title">
+              <span>Usuarios y accesos</span>
+              <span id="adminUsersCount" class="muted"></span>
+            </div>
+            <div id="adminUsersTable" class="table-wrap">
+              <div class="empty-state">Cargando usuarios...</div>
+            </div>
+            <details class="admin-form-details">
+              <summary>Nuevo usuario</summary>
+              <form id="adminUserForm" class="grid">
+                <label>Nombre <input name="nombre" required /></label>
+                <label>Correo <input name="email" type="email" /></label>
+                <label>Rol
+                  <select name="rol">
+                    <option value="administrador">Administrador</option>
+                    <option value="jefatura_laboratorio">Jefatura de laboratorio</option>
+                    <option value="laboratorista_campo">Laboratorista de campo</option>
+                    <option value="tecnico_laboratorio">Tecnico de laboratorio</option>
+                    <option value="residente_obra">Residente de obra</option>
+                    <option value="cliente_consulta">Cliente consulta</option>
+                  </select>
+                </label>
+                <label>Telefono <input name="telefono" /></label>
+                <label>Contraseña inicial <input name="password" type="password" autocomplete="new-password" /></label>
+                <div class="admin-actions">
+                  <button type="submit">Crear usuario</button>
+                </div>
+              </form>
+            </details>
+            <details class="admin-form-details">
+              <summary>Restablecer contraseña de un usuario</summary>
+              <form id="adminResetPasswordForm" class="grid">
+                <label>Usuario
+                  <select id="adminResetUser" required></select>
+                </label>
+                <label>Nueva contraseña <input name="password" type="password" autocomplete="new-password" required /></label>
+                <div class="admin-actions">
+                  <button type="submit">Restablecer</button>
+                </div>
+              </form>
+            </details>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-card-title">
+              <span>Identidad del laboratorio</span>
+              <span class="muted">Aparece en los informes PDF</span>
+            </div>
+            <form id="labSettingsForm" class="grid">
+              <label>Nombre del laboratorio <input name="nombre" required /></label>
+              <label>Lema <input name="lema" /></label>
+              <label>Sitio web / texto <input name="web" /></label>
+              <label>Emisor (elaboró) <input name="emisor" /></label>
+              <label>Celula del emisor <input name="emisor_cedula" /></label>
+              <label>ID ACI del emisor <input name="emisor_aci" /></label>
+              <label>Coordinador <input name="coordinador" /></label>
+              <label>Rol del coordinador <input name="coordinador_rol" /></label>
+              <label>Direccion <input name="direccion" /></label>
+              <label>Telefono <input name="telefono" /></label>
+              <label>Correo de contacto <input name="email" type="email" /></label>
+              <div class="admin-actions">
+                <button type="submit">Guardar identidad</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-card-title">
+              <span>Auditoria</span>
+              <span id="adminAuditCount" class="muted"></span>
+            </div>
+            <div id="adminAuditTable" class="table-wrap">
+              <div class="empty-state">Cargando auditoria...</div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
-    <script src="/app.js?v=visual-3" type="module"></script>
+    <div id="loginOverlay" class="overlay">
+      <form id="loginForm" class="login-card">
+        <div class="login-brand">
+          <span class="eyebrow">LABSICO</span>
+          <h1>Control de concreto</h1>
+          <p>Inicia sesion para continuar</p>
+        </div>
+        <label>Correo <input id="loginEmail" type="email" autocomplete="username" required /></label>
+        <label>Contraseña <input id="loginPassword" type="password" autocomplete="current-password" required /></label>
+        <div id="loginError" class="login-error"></div>
+        <button type="submit">Entrar</button>
+        <p class="login-hint">Admin inicial: admin@lims.local · contraseña inicial admin123 (cambiala en el primer acceso).</p>
+      </form>
+    </div>
+
+    <div id="changePasswordModal" class="overlay">
+      <form id="changePasswordForm" class="login-card">
+        <div class="login-brand">
+          <span class="eyebrow">Seguridad</span>
+          <h2>Define una contraseña nueva</h2>
+          <p>Por tu seguridad, usa al menos 8 caracteres.</p>
+        </div>
+        <label>Contraseña actual <input id="changeCurrentPassword" type="password" autocomplete="current-password" required /></label>
+        <label>Contraseña nueva <input id="changeNewPassword" type="password" autocomplete="new-password" required /></label>
+        <button type="submit">Guardar</button>
+        <button id="skipChangePassword" type="button" class="secondary">Por ahora no</button>
+      </form>
+    </div>
+
+    <script src="/app.js?v=visual-4" type="module"></script>
   </body>
 </html>

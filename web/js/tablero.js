@@ -1,6 +1,6 @@
 import { state } from "./shared/state.js";
 import { refreshServerData } from "./shared/sync.js";
-import { fetchJson } from "./api.js";
+import { authHeaders, fetchJson } from "./api.js";
 import { $, escapeHtml, todayValue } from "./dom.js";
 import { setText } from "./shared/ui.js";
 import { loadQueue } from "./store.js";
@@ -54,7 +54,7 @@ export function renderOperationAlerts(alerts = state.operationAlerts) {
 export async function changeAlertState(alertId, action) {
   await fetchJson(`/api/alertas/${encodeURIComponent(alertId)}/${action}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-Role": "jefatura_laboratorio", "X-User-Email": "jefatura@lims.local" },
+    headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({ reason: action === "resolver" ? "Resuelta desde Operacion" : "Reconocida desde Operacion" }),
   });
   notify(action === "resolver" ? "Alerta resuelta." : "Alerta reconocida.", "success");
