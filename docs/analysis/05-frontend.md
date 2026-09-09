@@ -1,14 +1,14 @@
 <!-- AUTO-GENERADO por tools/analyze_project.py. NO editar a mano. -->
 # Frontend (PWA)
 
-Generado: 2026-08-21T11:27:36-05:00  
+Generado: 2026-09-09T12:35:34-05:00
 Regenerar con: `python tools/analyze_project.py --all --report`
 
 ---
 
 ## Frontend (PWA)
 
-Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23** (48 assets)
+Módulos JS: **27** | `app.js`: **240** líneas | SW cache: **lims-concreto-v24** (51 assets)
 
 ### `web/js/admin.js` (222 líneas)
 
@@ -33,7 +33,7 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 
 - Llamadas API: `/api/auditoria`, `/api/personal`, `/api/settings`
 
-### `web/js/api.js` (35 líneas)
+### `web/js/api.js` (48 líneas)
 
 | Función | Argumentos |
 |---|---|
@@ -42,6 +42,7 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 | `normalizeCatalogs` | `data` |
 
 - importa `getToken, handleUnauthorized` de `./auth.js`
+- importa `saveOfflineSnapshot, getOfflineSnapshot` de `./offline-db.js`
 
 ### `web/js/auth.js` (216 líneas)
 
@@ -65,7 +66,7 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 - importa `$` de `./dom.js`
 - importa `notify, notifyError` de `./toast.js`
 
-### `web/js/catalogos.js` (702 líneas)
+### `web/js/catalogos.js` (704 líneas)
 
 | Función | Argumentos |
 |---|---|
@@ -120,7 +121,7 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 | `$` | `` |
 | `$$` | `` |
 
-### `web/js/ensayes.js` (276 líneas)
+### `web/js/ensayes.js` (301 líneas)
 
 | Función | Argumentos |
 |---|---|
@@ -132,6 +133,8 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 | `renderEnsayeDetail` | `report` |
 | `renderEnsayeRows` | `specimens` |
 | `bindEnsayeDetailActions` | `reportId` |
+| `approveResult` | `resultId, reportId` |
+| `rectifyResult` | `resultId, reportId` |
 | `closeEnsayeDetail` | `` |
 | `saveEnsayeResult` | `` |
 | `emitEnsayeReport` | `reportId` |
@@ -201,7 +204,7 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 
 ### `web/js/muestreo.js` (7 líneas)
 
-### `web/js/muestreo/build.js` (183 líneas)
+### `web/js/muestreo/build.js` (184 líneas)
 
 | Función | Argumentos |
 |---|---|
@@ -225,7 +228,7 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 - importa `readSpecimens` de `./especimenes.js`
 - importa `hashText` de `./evidencia.js`
 
-### `web/js/muestreo/draft.js` (133 líneas)
+### `web/js/muestreo/draft.js` (138 líneas)
 
 | Función | Argumentos |
 |---|---|
@@ -241,6 +244,7 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 - importa `$, $$` de `../dom.js`
 - importa `state` de `../shared/state.js`
 - importa `addSpecimen` de `./especimenes.js`
+- importa `idbPut, idbDelete, getEvidenceBlob` de `../offline-db.js`
 
 ### `web/js/muestreo/especimenes.js` (121 líneas)
 
@@ -260,7 +264,7 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 - importa `renderQueue` de `../shared/sync.js`
 - importa `updateMuestreoSummary` de `./resumen.js`
 
-### `web/js/muestreo/evidencia.js` (127 líneas)
+### `web/js/muestreo/evidencia.js` (138 líneas)
 
 | Función | Argumentos |
 |---|---|
@@ -276,6 +280,8 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 - importa `notifyError` de `../toast.js`
 - importa `renderCloseChecklist` de `./validacion.js`
 - importa `saveDraft` de `./draft.js`
+- importa `saveEvidenceBlob, deleteEvidenceBlob` de `../offline-db.js`
+- importa `uuid` de `../store.js`
 
 ### `web/js/muestreo/reset.js` (81 líneas)
 
@@ -322,6 +328,21 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 - importa `$, $$, escapeHtml` de `../dom.js`
 - importa `selectedCliente, selectedObra, selectedPersonal, selectedRemision, state` de `../shared/state.js`
 - importa `currentSpecimenDrafts, specimenCompleteness` de `./especimenes.js`
+
+### `web/js/offline-db.js` (59 líneas)
+
+| Función | Argumentos |
+|---|---|
+| `scope` | `` |
+| `openDb` | `` |
+| `idbPut` | `store, key, value` |
+| `idbGet` | `store, key` |
+| `idbDelete` | `store, key` |
+| `saveEvidenceBlob` | `` |
+| `getEvidenceBlob` | `` |
+| `deleteEvidenceBlob` | `` |
+| `saveOfflineSnapshot` | `` |
+| `getOfflineSnapshot` | `` |
 
 ### `web/js/operacion.js` (6 líneas)
 
@@ -372,11 +393,13 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 
 - importa `rowKey` de `../records.js`
 
-### `web/js/shared/sync.js` (204 líneas)
+### `web/js/shared/sync.js` (238 líneas)
 
 | Función | Argumentos |
 |---|---|
+| `uploadEvidence` | `sampleId, evidence` |
 | `renderQueue` | `` |
+| `performSync` | `` |
 | `syncPending` | `` |
 | `printSampleLabels` | `sampleId` |
 | `refreshServerData` | `` |
@@ -394,6 +417,7 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 - importa `setText` de `./ui.js`
 - importa `getDeviceId, loadQueue, saveQueue` de `../store.js`
 - importa `notifyError` de `../toast.js`
+- importa `getEvidenceBlob, deleteEvidenceBlob` de `../offline-db.js`
 
 ### `web/js/shared/ui.js` (32 líneas)
 
@@ -407,7 +431,7 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 
 - importa `$, escapeHtml` de `../dom.js`
 
-### `web/js/store.js` (41 líneas)
+### `web/js/store.js` (58 líneas)
 
 | Función | Argumentos |
 |---|---|
@@ -417,6 +441,9 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 | `saveQueue` | `items` |
 | `loadCatalogQueue` | `` |
 | `saveCatalogQueue` | `items` |
+| `hydrateOfflineState` | `` |
+
+- importa `idbGet, idbPut` de `./offline-db.js`
 
 ### `web/js/tablero.js` (62 líneas)
 
@@ -445,7 +472,7 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 
 - importa `$, escapeHtml` de `./dom.js`
 
-### `web/js/trazabilidad.js` (134 líneas)
+### `web/js/trazabilidad.js` (161 líneas)
 
 | Función | Argumentos |
 |---|---|
@@ -456,15 +483,20 @@ Módulos JS: **26** | `app.js`: **231** líneas | SW cache: **lims-concreto-v23*
 | `formatTraceDate` | `value` |
 | `searchTraceability` | `` |
 | `openRemisionTrace` | `remisionId` |
+| `receiveTraceSpecimen` | `id` |
+| `releaseTraceSpecimen` | `id` |
+| `readyTraceSpecimen` | `id` |
 
 - importa `state` de `./shared/state.js`
 - importa `fetchJson` de `./api.js`
 - importa `$, escapeHtml` de `./dom.js`
 - importa `notify, notifyError` de `./toast.js`
+- importa `getUser` de `./auth.js`
 
 ### Claves de almacenamiento local
 
+- `lims.deviceId`
 - `lims.serverCursor`
+- `lims.session`
 
 ### Llamadas API desde app.js
-

@@ -1,22 +1,22 @@
 <!-- AUTO-GENERADO por tools/analyze_project.py. NO editar a mano. -->
 # Resumen del proyecto
 
-Generado: 2026-08-21T11:27:36-05:00  
+Generado: 2026-09-09T12:35:34-05:00
 Regenerar con: `python tools/analyze_project.py --all --report`
 
 ---
 
 # Resumen del proyecto — LIMS Concreto
 
-Generado: 2026-08-21T11:27:36-05:00
+Generado: 2026-09-09T12:35:34-05:00
 
 ## Indicadores
 
-- Archivos rastreados: **112** (18134 líneas)
-- Tablas: **30** | Enums: **21**
-- Endpoints: **82**
+- Archivos rastreados: **119** (18773 líneas)
+- Tablas: **32** | Enums: **21**
+- Endpoints: **84**
 - Funciones de negocio: **130**
-- Tests backend: **65** | Tests UI: **30**
+- Tests backend: **69** | Tests UI: **31**
 - Marcadores pendientes: **3**
 
 ## Rutas de archivos
@@ -34,16 +34,18 @@ Generado: 2026-08-21T11:27:36-05:00
 - `app/routers/catalogs.py`
 - `app/routers/deps.py`
 - `app/routers/ensayes.py`
+- `app/routers/evidence.py`
 - `app/routers/imports.py`
 - `app/routers/inventory.py`
 - `app/routers/reports.py`
 - `app/routers/samples.py`
 - `app/routers/specimen.py`
-- `app/routers/sync.py`
+- `app/routers/sync_v2.py`
 - `app/schemas/__init__.py`
 - `app/schemas/base.py`
 - `app/schemas/catalogos.py`
 - `app/schemas/muestras.py`
+- `app/schemas/sync.py`
 - `app/services/__init__.py`
 - `app/services/auth.py`
 - `app/services/base.py`
@@ -63,12 +65,14 @@ Generado: 2026-08-21T11:27:36-05:00
 - `tests/test_auth_settings.py`
 - `tests/test_ensayes.py`
 - `tests/test_lims_flow.py`
+- `tests/test_pilot_compression.py`
 - `tests/test_remision_reuse.py`
 - `tests/ui_add_specimen.spec.js`
 - `tests/ui_cierre_muestra.spec.js`
 - `tests/ui_ensayes.spec.js`
 - `tests/ui_helpers.js`
 - `tests/ui_muestreo.spec.js`
+- `tests/ui_offline_pilot.spec.js`
 - `tools/__init__.py`
 - `tools/analyze_project.py`
 - `tools/analyzers/__init__.py`
@@ -84,6 +88,8 @@ Generado: 2026-08-21T11:27:36-05:00
 - `tools/analyzers/sync.py`
 - `tools/analyzers/tests.py`
 - `tools/analyzers/todos.py`
+- `tools/pilot_backup.py`
+- `tools/run_playwright_server.py`
 - `web/app.js`
 - `web/index.html`
 - `web/js/admin.js`
@@ -102,6 +108,7 @@ Generado: 2026-08-21T11:27:36-05:00
 - `web/js/muestreo/reset.js`
 - `web/js/muestreo/resumen.js`
 - `web/js/muestreo/validacion.js`
+- `web/js/offline-db.js`
 - `web/js/operacion.js`
 - `web/js/records.js`
 - `web/js/rupturas.js`

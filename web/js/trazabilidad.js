@@ -2,6 +2,7 @@ import { state } from "./shared/state.js";
 import { fetchJson } from "./api.js";
 import { $, escapeHtml } from "./dom.js";
 import { notify, notifyError } from "./toast.js";
+import { getUser } from "./auth.js";
 
 export function traceEmptyMessage() {
   return "Capture o escanee un codigo para consultar su trazabilidad.";
@@ -29,6 +30,7 @@ export function renderTraceResult(result = state.traceabilityResult) {
   host.className = "trace-result";
   const payload = result.resumen || {};
   if (result.tipo === "especimen") {
+    const canOperate = ["administrador", "jefatura_laboratorio", "tecnico_laboratorio"].includes(getUser()?.rol);
     host.innerHTML = `
       <div class="trace-card">
         <div class="trace-head">
@@ -50,6 +52,9 @@ export function renderTraceResult(result = state.traceabilityResult) {
           ${payload.verify_url ? `<a href="${escapeHtml(payload.verify_url)}" target="_blank">Ver QR publico</a>` : ""}
           ${payload.remision?.id ? `<button type="button" data-open-remision="${escapeHtml(payload.remision.id)}">Expediente remision</button>` : ""}
           <button type="button" data-print-trace-label>Etiqueta</button>
+          ${canOperate && ["creado_campo", "en_transito"].includes(payload.estado) ? `<button type="button" data-receive-specimen="${escapeHtml(payload.id)}">Recibir en curado</button>` : ""}
+          ${canOperate && payload.molde_fisico?.codigo ? `<button type="button" data-release-specimen="${escapeHtml(payload.id)}">Liberar molde</button>` : ""}
+          ${canOperate && payload.estado === "recibido_curado" ? `<button type="button" data-ready-specimen="${escapeHtml(payload.id)}">Mover a ruptura</button>` : ""}
         </div>
       </div>
     `;
@@ -131,4 +136,26 @@ export async function openRemisionTrace(remisionId) {
   state.traceabilityResult = { tipo: "remision", resumen: await fetchJson(`/api/remisiones/${encodeURIComponent(remisionId)}/expediente`) };
   renderTraceResult(state.traceabilityResult);
   notify("Expediente de remision cargado.", "success", "Trazabilidad");
+}
+
+export async function receiveTraceSpecimen(id) {
+  const ubicacion = prompt("Código de ubicación de curado:", "PILA-01")?.trim();
+  if (!ubicacion) return;
+  await fetchJson(`/api/especimenes/${id}/recepcion`, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ ubicacion_codigo: ubicacion }) });
+  notify("Espécimen recibido y ubicado.", "success", "Recepción");
+  await searchTraceability();
+}
+
+export async function releaseTraceSpecimen(id) {
+  const reason = prompt("Motivo de liberación del molde:", "Desmoldeo para curado")?.trim();
+  if (!reason) return;
+  await fetchJson(`/api/especimenes/${id}/liberar-molde`, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ estado: "disponible", reason }) });
+  notify("Molde liberado al inventario.", "success", "Desmoldeo");
+  await searchTraceability();
+}
+
+export async function readyTraceSpecimen(id) {
+  await fetchJson(`/api/especimenes/${id}/movimientos`, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ ubicacion_codigo: "RUPTURA", estado: "listo_ruptura" }) });
+  notify("Espécimen trasladado a ruptura.", "success", "Curado");
+  await searchTraceability();
 }

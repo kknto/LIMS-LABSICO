@@ -74,6 +74,7 @@ def ensure_sqlite_schema(engine: Engine):
                 "password_hash": "VARCHAR(200)",
                 "must_change_password": "BOOLEAN NOT NULL DEFAULT FALSE",
                 "last_login_at": "TIMESTAMP",
+                "sync_version": "INTEGER NOT NULL DEFAULT 1",
             }
             for name, ddl in additions.items():
                 if name not in existing:

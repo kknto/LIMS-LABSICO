@@ -96,7 +96,7 @@ def test_cliente_crud_logical_delete_and_audit(client):
     created = client.post(
         "/api/clientes",
         json={"codigo": "CLI-QA", "razon_social": "Cliente Catalogo QA", "rfc": "XAXX010101000"},
-        headers=auth("jefatura_laboratorio"),
+        headers=auth("administrador"),
     )
     assert created.status_code == 200
     cliente_id = created.json()["id"]
@@ -185,7 +185,7 @@ def test_personal_crud_logical_delete_validation_and_audit(client):
     created = client.post(
         "/api/personal",
         json={"nombre": "Tecnico Catalogo QA", "rol": "laboratorista_campo", "email": "TECNICO.QA@LIMS.LOCAL", "telefono": "+52 998 111 2233"},
-        headers=auth("jefatura_laboratorio"),
+        headers=auth("administrador"),
     )
     assert created.status_code == 200
     person_id = created.json()["id"]
@@ -194,20 +194,20 @@ def test_personal_crud_logical_delete_validation_and_audit(client):
     invalid = client.post(
         "/api/personal",
         json={"nombre": "Tecnico Malo", "rol": "laboratorista_campo", "telefono": "998CASAS"},
-        headers=auth("jefatura_laboratorio"),
+        headers=auth("administrador"),
     )
     assert invalid.status_code == 422
 
     updated = client.patch(
         f"/api/personal/{person_id}",
         json={"telefono": "(998) 222-3344", "numero_acreditacion": "ac-55"},
-        headers=auth("jefatura_laboratorio"),
+        headers=auth("administrador"),
     )
     assert updated.status_code == 200
     assert updated.json()["telefono"] == "(998) 222-3344"
     assert updated.json()["numero_acreditacion"] == "AC-55"
 
-    deleted = client.delete(f"/api/personal/{person_id}", headers=auth("jefatura_laboratorio"))
+    deleted = client.delete(f"/api/personal/{person_id}", headers=auth("administrador"))
     assert deleted.status_code == 200
     assert deleted.json()["is_active"] is False
     assert all(row["id"] != person_id for row in client.get("/api/personal").json())
@@ -223,7 +223,7 @@ def test_personal_delete_rejects_when_active_samples_exist(client):
     sample = client.get(f"/api/muestras/{sample_id}").json()
     person = next(row for row in client.get("/api/personal").json() if row["nombre"] == "Campo QA")
 
-    deleted = client.delete(f"/api/personal/{person['id']}", headers=auth("jefatura_laboratorio"))
+    deleted = client.delete(f"/api/personal/{person['id']}", headers=auth("administrador"))
     assert deleted.status_code == 409
     assert sample["laboratorista"] == "Campo QA"
 
@@ -244,7 +244,7 @@ def test_sync_batch_creates_personal_and_sample_with_local_id(client):
         payload["operations"][0],
     ]
 
-    response = client.post("/api/sync/batches", json=payload, headers=auth("jefatura_laboratorio") | {"Idempotency-Key": "device-personal:batch-1"})
+    response = client.post("/api/sync/batches", json=payload, headers=auth("administrador") | {"Idempotency-Key": "device-personal:batch-1"})
     body = response.json()
     assert response.status_code == 200
     assert body["conflicts"] == []
@@ -489,7 +489,7 @@ def test_daily_break_report_excludes_tested_by_default_and_can_include_them(clie
     client.post(f"/api/especimenes/{specimen_id}/recepcion", json={"ubicacion_codigo": "RUPTURA"}, headers=auth("tecnico_laboratorio"))
     result = client.post(
         f"/api/especimenes/{specimen_id}/ensaye",
-        json={"tipo_ensaye": "compresion", "fecha_ensaye": "2026-08-24T23:30:00-05:00", "carga_maxima_kgf": 40000, "equipo": {"codigo": "PRENSA-RD-01", "tipo": "prensa_compresion", "descripcion": "Prensa reporte", "requiere_calibracion": False}},
+            json={"tipo_ensaye": "compresion", "fecha_ensaye": "2026-08-24T23:30:00-05:00", "carga_maxima_kgf": 40000, "equipo": {"codigo": "PRENSA-01"}},
         headers=auth("tecnico_laboratorio"),
     )
     assert result.status_code == 200
@@ -765,6 +765,11 @@ def test_expired_calibration_blocks_critical_result(client):
     sample_id = response.json()["results"][0]["server_id"]
     specimen_id = client.get(f"/api/muestras/{sample_id}").json()["especimenes"][0]["id"]
     client.post(f"/api/especimenes/{specimen_id}/recepcion", json={"ubicacion_codigo": "RUPTURA"}, headers=auth("tecnico_laboratorio"))
+    with SessionLocal() as db:
+        equipment = db.scalar(select(m.EquipoLaboratorio).where(m.EquipoLaboratorio.codigo == "PRENSA-01"))
+        equipment.fecha_calibracion = date(2025, 8, 1)
+        equipment.fecha_vencimiento_calibracion = date(2026, 8, 23)
+        db.commit()
 
     result = client.post(
         f"/api/especimenes/{specimen_id}/ensaye",
@@ -772,14 +777,7 @@ def test_expired_calibration_blocks_critical_result(client):
             "tipo_ensaye": "compresion",
             "fecha_ensaye": "2026-08-24T23:30:00-05:00",
             "carga_maxima_kgf": 40000,
-            "equipo": {
-                "codigo": "PRENSA-VENCIDA",
-                "tipo": "prensa_compresion",
-                "descripcion": "Prensa vencida",
-                "numero_serie": "VENCIDA-1",
-                "fecha_calibracion": str(date.today() - timedelta(days=400)),
-                "fecha_vencimiento_calibracion": str(date.today() - timedelta(days=1)),
-            },
+            "equipo": {"codigo": "PRENSA-01"},
         },
         headers=auth("tecnico_laboratorio"),
     )

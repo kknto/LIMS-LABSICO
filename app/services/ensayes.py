@@ -13,6 +13,7 @@ from .muestras import serialize_sample
 
 def ensaye_report_options():
     return (
+        selectinload(m.Informe.versiones),
         selectinload(m.Informe.muestra).selectinload(m.MuestraCampo.cliente),
         selectinload(m.Informe.muestra).selectinload(m.MuestraCampo.obra),
         selectinload(m.Informe.muestra).selectinload(m.MuestraCampo.remision),
@@ -93,6 +94,11 @@ def serialize_ensaye_report(informe: m.Informe) -> dict:
         "verify_url": f"/api/public/verify/{informe.qr_token}" if informe.qr_token else None,
         "public_url": f"/v/{informe.qr_token}" if informe.qr_token else None,
         "file_url": f"/api/ensayes/reportes/{informe.id}/archivo" if informe.pdf_storage_key else None,
+        "tipo_emision": (informe.versiones[-1].tipo if informe.versiones else None),
+        "versiones": [
+            {"version": v.version, "tipo": v.tipo, "estado": v.estado, "pdf_sha256": v.pdf_sha256, "file_url": f"/api/ensayes/reportes/{informe.id}/archivo?version={v.version}", "verify_url": f"/api/public/verify/{v.qr_token}", "public_url": f"/v/{v.qr_token}"}
+            for v in informe.versiones
+        ],
         "fecha_colado": iso(informe.fecha_colado),
         "fc_diseno_kg_cm2": float(informe.fc_diseno_kg_cm2) if informe.fc_diseno_kg_cm2 is not None else None,
         "edad_maxima_dias": informe.edad_maxima_dias,
@@ -142,6 +148,7 @@ def serialize_ensaye_report(informe: m.Informe) -> dict:
                 "resultado": (
                     {
                         "id": e.resultado.id,
+                        "revision": e.resultado.revision,
                         "estado": e.resultado.estado.value,
                         "fecha_ensaye": iso(e.resultado.fecha_ensaye),
                         "masa_kg": float(e.resultado.masa_kg) if e.resultado.masa_kg is not None else None,

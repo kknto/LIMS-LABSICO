@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "test:ui": "playwright test ./tests/ui_add_specimen.spec.js ./tests/ui_muestreo.spec.js ./tests/ui_ensayes.spec.js ./tests/ui_cierre_muestra.spec.js --reporter=list"
+    "test:ui": "playwright test --reporter=list"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1"

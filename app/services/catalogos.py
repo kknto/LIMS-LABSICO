@@ -94,9 +94,16 @@ def serialize_personal(personal: m.Personal) -> dict:
 
 def next_remision_folio(db: Session) -> str:
     year = datetime.now(LOCAL_TZ).year
-    like = f"REM-{year}-%"
-    count = db.scalar(select(func.count()).select_from(m.Remision).where(m.Remision.folio_interno.like(like))) or 0
-    return f"REM-{year}-{count + 1:06d}"
+    key = f"folio:{year}:REM:remisiones:folio_interno"
+    counter = db.scalar(select(m.FolioCounter).where(m.FolioCounter.key == key).with_for_update())
+    if counter is None:
+        existing = db.scalars(select(m.Remision.folio_interno).where(m.Remision.folio_interno.like(f"REM-{year}-%"))).all()
+        maximum = max((int(value.rsplit("-", 1)[-1]) for value in existing if value and value.rsplit("-", 1)[-1].isdigit()), default=0)
+        counter = m.FolioCounter(key=key, value=maximum)
+        db.add(counter)
+        db.flush()
+    counter.value += 1
+    return f"REM-{year}-{counter.value:06d}"
 
 def remision_sample_prefix(remision: m.Remision) -> str:
     if remision.folio_interno.startswith("REM-"):
@@ -105,8 +112,16 @@ def remision_sample_prefix(remision: m.Remision) -> str:
 
 def next_codigo_muestra(db: Session, remision: m.Remision) -> str:
     prefix = remision_sample_prefix(remision)
-    count = db.scalar(select(func.count()).select_from(m.MuestraCampo).where(m.MuestraCampo.remision_id == remision.id)) or 0
-    return f"{prefix}-{count + 1:02d}"
+    key = f"codigo_muestra:{remision.id}"
+    counter = db.scalar(select(m.FolioCounter).where(m.FolioCounter.key == key).with_for_update())
+    if counter is None:
+        existing = db.scalars(select(m.MuestraCampo.codigo_muestra).where(m.MuestraCampo.remision_id == remision.id)).all()
+        maximum = max((int(value.rsplit("-", 1)[-1]) for value in existing if value and value.rsplit("-", 1)[-1].isdigit()), default=0)
+        counter = m.FolioCounter(key=key, value=maximum)
+        db.add(counter)
+        db.flush()
+    counter.value += 1
+    return f"{prefix}-{counter.value:02d}"
 
 def verify_url(kind: str, token: str, public_base_url: str = "http://127.0.0.1:8001") -> str:
     compact = {"remision": "r", "muestra": "m", "especimen": "e"}.get(kind, kind)
@@ -566,7 +581,10 @@ def get_or_create_personal(db: Session, data: dict | None, default_role: m.Perso
             existing = db.get(m.Personal, server_id)
             if existing:
                 return existing
-    cleaned = clean_personal_payload(data, partial=True, default_role=default_role)
+    safe_data = dict(data)
+    safe_data["rol"] = default_role.value
+    safe_data.pop("password", None)
+    cleaned = clean_personal_payload(safe_data, partial=True, default_role=default_role)
     email = cleaned.get("email")
     if email:
         existing = db.scalar(select(m.Personal).where(m.Personal.email == email))
@@ -578,7 +596,7 @@ def get_or_create_personal(db: Session, data: dict | None, default_role: m.Perso
         return existing
     person = m.Personal(
         nombre=nombre,
-        rol=cleaned.get("rol") or as_enum(m.PersonalRol, data.get("rol"), default_role),
+        rol=default_role,
         email=email,
         telefono=cleaned.get("telefono"),
         numero_acreditacion=cleaned.get("numero_acreditacion"),

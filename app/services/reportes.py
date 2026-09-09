@@ -486,7 +486,7 @@ def _report_context(informe: m.Informe, sample: m.MuestraCampo, settings: dict |
     )
     specimens = []
     for e in sorted(sample.especimenes, key=lambda item: item.numero_consecutivo):
-        r = e.resultado
+        r = e.resultado if e.resultado and e.resultado.estado == m.ResultadoEstado.aprobado else None
         resistencia = float(r.resistencia_kg_cm2) if r and r.resistencia_kg_cm2 is not None else None
         area = float(e.tipo_molde.area_cm2) if e.tipo_molde and e.tipo_molde.area_cm2 is not None else None
         pct = (resistencia / fc_diseno * 100) if (resistencia is not None and fc_diseno) else None
@@ -729,7 +729,7 @@ def emit_report_file(informe: m.Informe, sample: m.MuestraCampo, public_base_url
         verify_url_text = f"{public_base_url.rstrip('/')}/v/{informe.qr_token}"
         qr = Image(io.BytesIO(_qr_png_bytes(verify_url_text)), width=26 * mm, height=26 * mm)
     flowables = _report_flowables(ctx, qr, data_hash, verify_url_text)
-    key = f"informes/{informe.folio}.pdf"
+    key = f"informes/{informe.folio}/v{informe.version}.pdf"
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
         buffer,

@@ -1,3 +1,5 @@
+import { idbGet, idbPut } from "./offline-db.js";
+
 export const deviceIdKey = "lims.deviceId";
 export const queueKey = "lims.syncQueue";
 export const catalogQueueKey = "lims.catalogSyncQueue";
@@ -26,6 +28,7 @@ export function loadQueue() {
 
 export function saveQueue(items) {
   localStorage.setItem(queueKey, JSON.stringify(items));
+  idbPut("operations", "sample-queue", items).catch(() => {});
 }
 
 export function loadCatalogQueue() {
@@ -38,4 +41,18 @@ export function loadCatalogQueue() {
 
 export function saveCatalogQueue(items) {
   localStorage.setItem(catalogQueueKey, JSON.stringify(items));
+  idbPut("operations", "catalog-queue", items).catch(() => {});
+}
+
+export async function hydrateOfflineState() {
+  const entries = [
+    [queueKey, "operations", "sample-queue"],
+    [catalogQueueKey, "operations", "catalog-queue"],
+    ["lims.muestreoDraft", "drafts", "muestreo"],
+  ];
+  for (const [localKey, store, idbKey] of entries) {
+    if (localStorage.getItem(localKey)) continue;
+    const value = await idbGet(store, idbKey).catch(() => null);
+    if (value) localStorage.setItem(localKey, JSON.stringify(value));
+  }
 }

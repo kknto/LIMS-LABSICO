@@ -5,12 +5,12 @@ reports, imports y sync. Este módulo solo los ensambla bajo el prefijo /api.
 """
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from . import models as m
 from .database import get_db
-from .routers import auth, catalogs, ensayes, imports, inventory, reports, samples, specimen, sync
+from .routers import auth, catalogs, ensayes, evidence, imports, inventory, reports, samples, specimen, sync_v2
 from .routers.deps import actor, require_role
 from .services import parse_dt
 
@@ -19,6 +19,7 @@ router = APIRouter(prefix="/api")
 
 @router.get("/health")
 def health(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
     return {"status": "ok", "service": "lims-concreto"}
 
 
@@ -59,6 +60,7 @@ router.include_router(samples.router)
 router.include_router(inventory.router)
 router.include_router(specimen.router)
 router.include_router(ensayes.router)
+router.include_router(evidence.router)
 router.include_router(reports.router)
 router.include_router(imports.router)
-router.include_router(sync.router)
+router.include_router(sync_v2.router)

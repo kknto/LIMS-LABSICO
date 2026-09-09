@@ -21,12 +21,12 @@ function makeSpecimen(numero, overrides = {}) {
   };
 }
 
-function makeReport({ folio = "2026-INF-000001", id = "report-1", ensayados = 0 } = {}) {
+function makeReport({ folio = "2026-INF-000001", id = "report-1", ensayados = 0, aprobados = 0 } = {}) {
   const specimens = [1, 2, 3, 4].map((numero) => makeSpecimen(numero));
   if (ensayados > 0) {
     specimens[0].resultado = {
       id: "res-1",
-      estado: "capturado",
+      estado: aprobados > 0 ? "aprobado" : "capturado",
       fecha_ensaye: "2026-08-26T10:30:00-05:00",
       masa_kg: 12.345,
       carga_maxima_kgf: 45000,
@@ -48,7 +48,7 @@ function makeReport({ folio = "2026-INF-000001", id = "report-1", ensayados = 0 
     edad_maxima_dias: 28,
     tipo_molde_codigo: "E-15x30",
     created_at: "2026-08-19T12:00:00-05:00",
-    avance: { total: 4, ensayados, aprobados: 0 },
+    avance: { total: 4, ensayados, aprobados },
     muestra: { id: "muestra-1", folio: "2026-M-000001", codigo_muestra: "2026-M-000001", elemento: "Losa nivel 1", fecha_muestreo: "2026-07-29T09:00:00-05:00" },
     cliente: { id: "cliente-1", razon_social: "Cliente QA" },
     obra: { id: "obra-1", nombre: "Obra QA" },
@@ -196,7 +196,7 @@ test("ver detalle muestra encabezado y especimenes", async ({ page }) => {
   await expect(page.locator("#ensayeDetail")).toContainText("f'c (kg/cm2)");
   await expect(page.locator("#ensayeDetail")).toContainText("Edad max (dias)");
   await expect(page.locator("#ensayeSpecimensTable tr")).toHaveCount(4);
-  await expect(page.getByRole("button", { name: "Emitir reporte" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Emitir informe/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -257,12 +257,12 @@ test("emitir reporte genera QR y cambia estado a emitido", async ({ page }) => {
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
-  await mockApp(page);
+  await mockApp(page, { reports: [makeReport({ ensayados: 1, aprobados: 1 })] });
   await page.goto("http://127.0.0.1:8001/?e2e=ensayes-emitir", { waitUntil: "networkidle" });
 
   await openEnsayeTab(page);
   await page.getByRole("button", { name: "Ver detalle" }).click();
-  await page.getByRole("button", { name: "Emitir reporte" }).click();
+  await page.getByRole("button", { name: /Emitir informe/ }).click();
 
   await expect(page.locator("#ensayesList")).toContainText("emitido");
   await expect(page.locator("#emitEnsayeReportBtn")).toBeEnabled();

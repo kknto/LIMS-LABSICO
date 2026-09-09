@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import models as m
 from ..database import get_db
 from .deps import PUBLIC_BASE_URL, actor, qr_svg_response, require_role, sample_options
-from ..services import LOCAL_TZ, create_audit, daily_break_report, emit_report_file, next_folio, operation_summary, parse_dt, remision_traceability, serialize_remision, serialize_sample, traceability_search
+from ..services import LOCAL_TZ, create_audit, daily_break_report, emit_report_file, next_folio, operation_summary, parse_dt, remision_traceability, serialize_remision, serialize_sample, stable_json, traceability_search
 from ..services.configuracion import get_lab_settings, serialize_lab_settings, update_lab_settings
 
 router = APIRouter()
@@ -96,7 +96,7 @@ def _load_informe_for_emit(db: Session, report_id: str) -> m.Informe:
     return informe
 
 
-def _emit_informe_pdf(db: Session, informe: m.Informe, user: m.Personal) -> None:
+def _emit_informe_pdf(db: Session, informe: m.Informe, user: m.Personal, reason: str | None = None) -> m.InformeVersion:
     sample = db.scalar(
         select(m.MuestraCampo)
         .options(
@@ -107,13 +107,34 @@ def _emit_informe_pdf(db: Session, informe: m.Informe, user: m.Personal) -> None
         )
         .where(m.MuestraCampo.id == informe.muestra_id)
     )
-    informe.qr_token = informe.qr_token or uuid.uuid4().hex
+    if not sample or sample.estado == m.MuestraEstado.anulada:
+        raise HTTPException(status_code=409, detail="Una muestra anulada no puede emitir informes")
+    active = [item for item in sample.especimenes if item.estado not in {m.EspecimenEstado.descartado, m.EspecimenEstado.anulado}]
+    approved = [item for item in active if item.resultado and item.resultado.estado == m.ResultadoEstado.aprobado]
+    if not approved:
+        raise HTTPException(status_code=409, detail="Se requiere al menos un resultado aprobado para emitir")
+    previous = db.scalar(select(m.InformeVersion).where(m.InformeVersion.informe_id == informe.id).order_by(m.InformeVersion.version.desc()))
+    if previous and previous.estado == "vigente":
+        previous.estado = "sustituido"
+    informe.version = (previous.version + 1) if previous else 1
+    informe.qr_token = uuid.uuid4().hex
+    informe.emitido_at = datetime.now(LOCAL_TZ)
     lab_settings = serialize_lab_settings(get_lab_settings(db))
     storage_key, pdf_hash = emit_report_file(informe, sample, PUBLIC_BASE_URL, settings=lab_settings)
     informe.pdf_storage_key = storage_key
     informe.pdf_sha256 = pdf_hash
     informe.emitido_por_id = user.id
-    informe.emitido_at = datetime.now(LOCAL_TZ)
+    snapshot = {
+        "folio": informe.folio, "version": informe.version,
+        "tipo": "final" if active and len(approved) == len(active) else "parcial",
+        "muestra_id": sample.id, "laboratorio": lab_settings,
+        "resultados_aprobados": [{"especimen_id": item.id, "resultado_id": item.resultado.id, "revision": item.resultado.revision, "hash": item.resultado.hash_resultado} for item in approved],
+        "pendientes": [{"especimen_id": item.id, "estado": item.estado.value} for item in active if item not in approved],
+        "excluidos": [{"especimen_id": item.id, "estado": item.estado.value, "motivo": item.observaciones} for item in sample.especimenes if item not in active],
+    }
+    version = m.InformeVersion(informe_id=informe.id, version=informe.version, tipo=snapshot["tipo"], estado="vigente", snapshot_json=stable_json(snapshot), pdf_storage_key=storage_key, pdf_sha256=pdf_hash, qr_token=informe.qr_token, emitido_por_id=user.id, emitido_at=informe.emitido_at, motivo=reason)
+    db.add(version)
+    return version
 
 
 INFORME_ROLES = {m.PersonalRol.administrador, m.PersonalRol.jefatura_laboratorio}
@@ -123,9 +144,11 @@ INFORME_ROLES = {m.PersonalRol.administrador, m.PersonalRol.jefatura_laboratorio
 def emit_report(report_id: str, db: Session = Depends(get_db), user: m.Personal = Depends(actor)):
     require_role(user, INFORME_ROLES)
     informe = _load_informe_for_emit(db, report_id)
-    _emit_informe_pdf(db, informe, user)
+    if informe.estado == m.InformeEstado.anulado:
+        raise HTTPException(status_code=409, detail="Un informe anulado no puede reemitirse")
+    version = _emit_informe_pdf(db, informe, user)
     informe.estado = m.InformeEstado.emitido
-    create_audit(db, user.id, "informes", informe.id, "emitir", after={"pdf_sha256": informe.pdf_sha256, "qr_token": informe.qr_token})
+    create_audit(db, user.id, "informes", informe.id, "emitir", after={"version_id": version.id, "version": informe.version, "pdf_sha256": informe.pdf_sha256, "qr_token": informe.qr_token})
     db.commit()
     return _serialize_informe_estado(informe)
 
@@ -141,6 +164,9 @@ def anular_report(report_id: str, payload: dict, db: Session = Depends(get_db), 
         raise HTTPException(status_code=409, detail="El informe ya esta anulado")
     before = {"estado": informe.estado.value}
     informe.estado = m.InformeEstado.anulado
+    for version in informe.versiones:
+        if version.estado in {"vigente", "pendiente_rectificacion"}:
+            version.estado = "anulado"
     create_audit(db, user.id, "informes", informe.id, "anular", before=before, after={"estado": informe.estado.value}, reason=reason)
     db.commit()
     return _serialize_informe_estado(informe)
@@ -156,8 +182,9 @@ def rectificar_report(report_id: str, payload: dict, db: Session = Depends(get_d
     if informe.estado == m.InformeEstado.borrador:
         raise HTTPException(status_code=409, detail="Un informe borrador aun no puede rectificarse; emitelo primero")
     before = {"estado": informe.estado.value, "version": informe.version, "pdf_sha256": informe.pdf_sha256}
-    informe.version += 1
-    _emit_informe_pdf(db, informe, user)
+    if informe.estado == m.InformeEstado.anulado:
+        raise HTTPException(status_code=409, detail="Un informe anulado no puede rectificarse")
+    _emit_informe_pdf(db, informe, user, reason)
     informe.estado = m.InformeEstado.rectificado
     create_audit(
         db,
@@ -187,17 +214,20 @@ def _serialize_informe_estado(informe: m.Informe) -> dict:
 
 @router.get("/public/verify/{qr_token}")
 def verify_report(qr_token: str, db: Session = Depends(get_db)):
-    informe = db.scalar(select(m.Informe).where(m.Informe.qr_token == qr_token))
+    version = db.scalar(select(m.InformeVersion).where(m.InformeVersion.qr_token == qr_token))
+    informe = db.get(m.Informe, version.informe_id) if version else db.scalar(select(m.Informe).where(m.Informe.qr_token == qr_token))
     if not informe:
         raise HTTPException(status_code=404, detail="Informe no encontrado")
     settings = serialize_lab_settings(get_lab_settings(db))
     return {
-        "vigente": informe.estado in {m.InformeEstado.emitido, m.InformeEstado.rectificado},
+        "vigente": version.estado == "vigente" if version else informe.estado in {m.InformeEstado.emitido, m.InformeEstado.rectificado},
         "folio": informe.folio,
-        "estado": informe.estado.value,
-        "version": informe.version,
-        "pdf_sha256": informe.pdf_sha256,
-        "emitido_at": parse_dt(informe.emitido_at).isoformat() if informe.emitido_at else None,
+        "estado": version.estado if version else informe.estado.value,
+        "version": version.version if version else informe.version,
+        "tipo": version.tipo if version else None,
+        "pdf_sha256": version.pdf_sha256 if version else informe.pdf_sha256,
+        "emitido_at": parse_dt(version.emitido_at if version else informe.emitido_at).isoformat() if (version.emitido_at if version else informe.emitido_at) else None,
+        "version_vigente": informe.version,
         "laboratorio": {
             key: settings.get(key)
             for key in (

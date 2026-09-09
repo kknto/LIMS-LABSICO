@@ -44,14 +44,15 @@ def reportes_list(db: Session = Depends(get_db)):
 
 
 @router.get("/ensayes/reportes/{report_id}/archivo")
-def reporte_archivo(report_id: str, db: Session = Depends(get_db)):
+def reporte_archivo(report_id: str, version: int | None = None, db: Session = Depends(get_db)):
     informe = db.get(m.Informe, report_id)
     if not informe:
         raise HTTPException(status_code=404, detail="Reporte no encontrado")
-    data = storage_open(informe.pdf_storage_key)
+    version_row = db.scalar(select(m.InformeVersion).where(m.InformeVersion.informe_id == report_id, m.InformeVersion.version == version)) if version else None
+    data = storage_open(version_row.pdf_storage_key if version_row else informe.pdf_storage_key)
     if data is None:
         raise HTTPException(status_code=404, detail="El informe aun no ha sido emitido")
-    filename = f"{informe.folio}.pdf"
+    filename = f"{informe.folio}-v{version_row.version if version_row else informe.version}.pdf"
     return Response(content=data, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 

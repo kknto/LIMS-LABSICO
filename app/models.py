@@ -226,6 +226,7 @@ class Cliente(TimestampMixin, Base):
     contacto_telefono: Mapped[str | None] = mapped_column(String(30))
     direccion: Mapped[str | None] = mapped_column(Text)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    sync_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
 
     obras: Mapped[list["Obra"]] = relationship(back_populates="cliente")
 
@@ -241,6 +242,7 @@ class Obra(TimestampMixin, Base):
     localizacion: Mapped[str | None] = mapped_column(Text)
     procedencia_default: Mapped[str | None] = mapped_column(String(180))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    sync_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
 
     cliente: Mapped[Cliente] = relationship(back_populates="obras")
 
@@ -259,6 +261,7 @@ class Personal(TimestampMixin, Base):
     must_change_password: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     last_login_at: Mapped[object | None] = mapped_column(DateTime(timezone=True))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    sync_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
 
     sessions: Mapped[list["UserSession"]] = relationship(back_populates="personal", cascade="all, delete-orphan")
 
@@ -521,7 +524,12 @@ class Especimen(TimestampMixin, Base):
     muestra: Mapped[MuestraCampo] = relationship(back_populates="especimenes")
     tipo_molde: Mapped[TipoMolde] = relationship()
     ubicacion_actual: Mapped[UbicacionLaboratorio | None] = relationship()
-    resultado: Mapped["ResultadoEnsaye"] = relationship(back_populates="especimen", uselist=False)
+    resultado: Mapped["ResultadoEnsaye | None"] = relationship(
+        primaryjoin="and_(Especimen.id == ResultadoEnsaye.especimen_id, ResultadoEnsaye.es_actual == True)",
+        uselist=False,
+        viewonly=True,
+    )
+    resultados: Mapped[list["ResultadoEnsaye"]] = relationship(back_populates="especimen", order_by="ResultadoEnsaye.revision")
     asignaciones_molde: Mapped[list["AsignacionMoldeEspecimen"]] = relationship(back_populates="especimen")
 
 
@@ -608,10 +616,19 @@ class ResultadoEnsaye(TimestampMixin, Base):
     __tablename__ = "resultados_ensaye"
     __table_args__ = (
         CheckConstraint("resistencia_kg_cm2 IS NOT NULL OR modulo_ruptura_kg_cm2 IS NOT NULL OR carga_maxima_kgf IS NOT NULL", name="resultado_valor_chk"),
+        UniqueConstraint("especimen_id", "revision", name="resultado_especimen_revision_uk"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
-    especimen_id: Mapped[str] = mapped_column(ForeignKey("especimenes.id"), nullable=False, unique=True)
+    especimen_id: Mapped[str] = mapped_column(ForeignKey("especimenes.id"), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    es_actual: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    sustituye_a_id: Mapped[str | None] = mapped_column(ForeignKey("resultados_ensaye.id"))
+    motivo_revision: Mapped[str | None] = mapped_column(Text)
+    area_cm2: Mapped[float | None] = mapped_column(Numeric(12, 6))
+    diametro_cm: Mapped[float | None] = mapped_column(Numeric(8, 3))
+    geometria_origen: Mapped[str | None] = mapped_column(String(40))
+    calibracion_snapshot_json: Mapped[str | None] = mapped_column(Text)
     tipo_ensaye: Mapped[TipoEnsaye] = mapped_column(Enum(TipoEnsaye), nullable=False)
     fecha_ensaye: Mapped[object] = mapped_column(DateTime(timezone=True), nullable=False)
     operador_id: Mapped[str] = mapped_column(ForeignKey("personal.id"), nullable=False)
@@ -628,15 +645,19 @@ class ResultadoEnsaye(TimestampMixin, Base):
     hash_resultado: Mapped[str | None] = mapped_column(String(64))
     observaciones: Mapped[str | None] = mapped_column(Text)
 
-    especimen: Mapped[Especimen] = relationship(back_populates="resultado")
+    especimen: Mapped[Especimen] = relationship(back_populates="resultados", foreign_keys=[especimen_id])
 
 
 class EvidenciaDigital(Base):
     __tablename__ = "evidencias_digitales"
-    __table_args__ = (CheckConstraint("muestra_id IS NOT NULL OR especimen_id IS NOT NULL", name="evidencia_objetivo_chk"),)
+    __table_args__ = (
+        CheckConstraint("muestra_id IS NOT NULL OR especimen_id IS NOT NULL", name="evidencia_objetivo_chk"),
+        UniqueConstraint("muestra_id", "client_local_id", name="evidencia_muestra_local_uk"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
     muestra_id: Mapped[str | None] = mapped_column(ForeignKey("muestras_campo.id", ondelete="CASCADE"))
+    client_local_id: Mapped[str | None] = mapped_column(String(80))
     especimen_id: Mapped[str | None] = mapped_column(ForeignKey("especimenes.id", ondelete="CASCADE"))
     tipo: Mapped[EvidenciaTipo] = mapped_column(Enum(EvidenciaTipo), nullable=False)
     storage_key: Mapped[str] = mapped_column(Text, nullable=False)
@@ -668,6 +689,34 @@ class Informe(TimestampMixin, Base):
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
     muestra: Mapped["MuestraCampo | None"] = relationship()
+    versiones: Mapped[list["InformeVersion"]] = relationship(back_populates="informe", order_by="InformeVersion.version")
+
+
+class InformeVersion(Base):
+    __tablename__ = "informe_versiones"
+    __table_args__ = (UniqueConstraint("informe_id", "version", name="informe_version_uk"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
+    informe_id: Mapped[str] = mapped_column(ForeignKey("informes.id"), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    tipo: Mapped[str] = mapped_column(String(20), nullable=False, default="parcial")
+    estado: Mapped[str] = mapped_column(String(40), nullable=False, default="vigente")
+    snapshot_json: Mapped[str] = mapped_column(Text, nullable=False)
+    pdf_storage_key: Mapped[str] = mapped_column(Text, nullable=False)
+    pdf_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    qr_token: Mapped[str] = mapped_column(String(120), nullable=False, unique=True)
+    emitido_por_id: Mapped[str | None] = mapped_column(ForeignKey("personal.id"))
+    emitido_at: Mapped[object] = mapped_column(DateTime(timezone=True), nullable=False)
+    motivo: Mapped[str | None] = mapped_column(Text)
+
+    informe: Mapped[Informe] = relationship(back_populates="versiones")
+
+
+class FolioCounter(Base):
+    __tablename__ = "folio_counters"
+
+    key: Mapped[str] = mapped_column(String(160), primary_key=True)
+    value: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
 
 # ---- Configuración del laboratorio -----------------------------------------
@@ -752,6 +801,7 @@ class SyncOperation(Base):
     local_id: Mapped[str | None] = mapped_column(String(80))
     server_id: Mapped[str | None] = mapped_column(String(36))
     result_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    payload_sha256: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
@@ -825,6 +875,13 @@ Index("idx_especimen_codigo_fisico", Especimen.codigo_fisico)
 Index("idx_especimen_codigo_especimen", Especimen.codigo_especimen)
 Index("idx_remisiones_estado_fecha", Remision.estado, Remision.fecha_colado)
 Index("idx_resultados_fecha", ResultadoEnsaye.fecha_ensaye)
+Index(
+    "uq_resultado_actual",
+    ResultadoEnsaye.especimen_id,
+    unique=True,
+    sqlite_where=ResultadoEnsaye.es_actual.is_(True),
+    postgresql_where=ResultadoEnsaye.es_actual.is_(True),
+)
 Index("idx_alertas_estado", Alerta.estado, Alerta.severidad, Alerta.created_at)
 Index("idx_audit_entidad", AuditLog.entidad, AuditLog.entidad_id, AuditLog.created_at)
 Index("idx_inventario_estado_categoria", InventarioItem.estado, InventarioItem.categoria)

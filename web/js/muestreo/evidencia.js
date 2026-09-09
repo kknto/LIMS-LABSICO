@@ -3,6 +3,8 @@ import { state } from "../shared/state.js";
 import { notifyError } from "../toast.js";
 import { renderCloseChecklist } from "./validacion.js";
 import { saveDraft } from "./draft.js";
+import { saveEvidenceBlob, deleteEvidenceBlob } from "../offline-db.js";
+import { uuid } from "../store.js";
 
 export async function hashText(value) {
   const bytes = new TextEncoder().encode(value);
@@ -35,6 +37,8 @@ export async function handlePhotoFile(file) {
   if (!file) return;
   const buffer = await file.arrayBuffer();
   const sha256 = await hashBuffer(buffer);
+  const clientLocalId = uuid();
+  await saveEvidenceBlob(clientLocalId, file);
   const preview = $("#photoPreview");
   if (preview) {
     const url = URL.createObjectURL(file);
@@ -42,10 +46,11 @@ export async function handlePhotoFile(file) {
   }
   state.evidenceState.foto = {
     mime_type: file.type || "image/jpeg",
+    client_local_id: clientLocalId,
     sha256,
     captured_at: new Date().toISOString(),
     storage_label: `${file.name}:${sha256.slice(0, 10)}`,
-    metadata: { filename: file.name, size: file.size, local_only: true },
+    metadata: { filename: file.name, size: file.size, local_only: true, available: true },
   };
   setEvidenceStatus("foto", "pending", "capturada local");
   saveDraft();
@@ -91,8 +96,12 @@ export function setupSignaturePad(canvasSelector, clearSelector, type) {
     drawing = false;
     if (!dirty) return;
     const payload = canvas.toDataURL("image/png");
-    const sha256 = await hashText(payload);
+    const blob = await (await fetch(payload)).blob();
+    const sha256 = await hashBuffer(await blob.arrayBuffer());
+    const clientLocalId = state.evidenceState[type]?.client_local_id || uuid();
+    await saveEvidenceBlob(clientLocalId, blob);
     state.evidenceState[type] = {
+      client_local_id: clientLocalId,
       mime_type: "image/png",
       sha256,
       captured_at: new Date().toISOString(),
@@ -112,7 +121,9 @@ export function setupSignaturePad(canvasSelector, clearSelector, type) {
   $(clearSelector)?.addEventListener("click", () => {
     context.clearRect(0, 0, canvas.width, canvas.height);
     dirty = false;
+    const evidenceId = state.evidenceState[type]?.client_local_id;
     state.evidenceState[type] = null;
+    if (evidenceId) deleteEvidenceBlob(evidenceId).catch(() => {});
     setEvidenceStatus(type, "", "pendiente");
     saveDraft();
   });

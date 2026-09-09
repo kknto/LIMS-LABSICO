@@ -1,4 +1,4 @@
-const CACHE_NAME = "lims-concreto-v23";
+const CACHE_NAME = "lims-concreto-v24";
 const ASSETS = [
   "/",
   "/index.html",
@@ -29,6 +29,7 @@ const ASSETS = [
   "/js/ensayes.js",
   "/js/inventario.js",
   "/js/migracion.js",
+  "/js/offline-db.js",
   "/js/muestreo.js",
   "/js/muestreo/build.js",
   "/js/muestreo/draft.js",
@@ -48,6 +49,8 @@ const ASSETS = [
   "/js/shared/state.js",
   "/js/shared/ui.js",
   "/manifest.json",
+  "/icons/icon-192.svg",
+  "/icons/icon-512.svg",
 ];
 
 self.addEventListener("install", (event) => {
@@ -66,13 +69,17 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
         return response;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match("/"))),
+      .catch(() => caches.match(event.request).then((cached) => cached || (event.request.mode === "navigate" ? caches.match("/index.html") : Response.error()))),
   );
 });

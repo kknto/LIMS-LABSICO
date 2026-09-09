@@ -151,10 +151,19 @@ def new_qr_token() -> str:
 
 def next_folio(db: Session, prefix: str, model, column_name: str = "folio") -> str:
     year = datetime.now(LOCAL_TZ).year
-    like = f"{year}-{prefix}-%"
-    col = getattr(model, column_name)
-    count = db.scalar(select(func.count()).select_from(model).where(col.like(like))) or 0
-    return f"{year}-{prefix}-{count + 1:06d}"
+    key = f"folio:{year}:{prefix}:{model.__tablename__}:{column_name}"
+    counter = db.scalar(select(m.FolioCounter).where(m.FolioCounter.key == key).with_for_update())
+    if counter is None:
+        like = f"{year}-{prefix}-%"
+        col = getattr(model, column_name)
+        existing = db.scalars(select(col).where(col.like(like))).all()
+        maximum = max((int(value.rsplit("-", 1)[-1]) for value in existing if value and value.rsplit("-", 1)[-1].isdigit()), default=0)
+        counter = m.FolioCounter(key=key, value=maximum)
+        db.add(counter)
+        db.flush()
+    counter.value += 1
+    db.flush()
+    return f"{year}-{prefix}-{counter.value:06d}"
 
 def create_audit(db: Session, actor_id: str | None, entidad: str, entidad_id: str, accion: str, before=None, after=None, reason: str | None = None):
     db.add(

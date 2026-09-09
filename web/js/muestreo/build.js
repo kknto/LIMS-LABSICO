@@ -122,6 +122,7 @@ export async function buildSample(form) {
     const captured = state.evidenceState[tipo];
     if (captured) {
       evidencias.push({
+        client_local_id: captured.client_local_id,
         tipo,
         storage_key: `offline/${localId}/${tipo}`,
         mime_type: captured.mime_type,

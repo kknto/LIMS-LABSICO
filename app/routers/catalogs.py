@@ -18,13 +18,6 @@ from ..services import as_enum, calibracion_vigente, create_audit, create_client
 
 router = APIRouter()
 
-@router.post("/auth/login")
-def login(payload: dict, db: Session = Depends(get_db)):
-    role = as_enum(m.PersonalRol, payload.get("rol"), m.PersonalRol.laboratorista_campo)
-    user = get_or_create_personal(db, payload, role)
-    db.commit()
-    return {"access_token": f"dev-token:{user.id}", "user": {"id": user.id, "email": user.email, "rol": user.rol.value}}
-
 @router.get("/catalogs/bootstrap")
 def catalogs_bootstrap(db: Session = Depends(get_db)):
     seed_catalogs(db)
@@ -147,7 +140,11 @@ def list_personal(include_inactive: bool = False, rol: str | None = None, db: Se
 
 @router.post("/personal")
 def create_personal(payload: dict, db: Session = Depends(get_db), user: m.Personal = Depends(actor)):
-    require_role(user, {m.PersonalRol.administrador, m.PersonalRol.jefatura_laboratorio, m.PersonalRol.laboratorista_campo})
+    if user.rol != m.PersonalRol.administrador:
+        require_role(user, {m.PersonalRol.jefatura_laboratorio, m.PersonalRol.laboratorista_campo})
+        if payload.get("rol") not in {None, m.PersonalRol.residente_obra.value} or payload.get("password"):
+            raise HTTPException(status_code=403, detail="Solo administración puede asignar roles o credenciales")
+        payload = {**payload, "rol": m.PersonalRol.residente_obra.value}
     person = create_personal_catalog(db, payload, user.id)
     db.commit()
     db.refresh(person)
@@ -155,7 +152,7 @@ def create_personal(payload: dict, db: Session = Depends(get_db), user: m.Person
 
 @router.patch("/personal/{person_id}")
 def patch_personal(person_id: str, payload: dict, db: Session = Depends(get_db), user: m.Personal = Depends(actor)):
-    require_role(user, {m.PersonalRol.administrador, m.PersonalRol.jefatura_laboratorio, m.PersonalRol.laboratorista_campo})
+    require_role(user, {m.PersonalRol.administrador})
     person = db.get(m.Personal, person_id)
     if not person:
         raise HTTPException(status_code=404, detail="Empleado no encontrado")

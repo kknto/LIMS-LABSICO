@@ -117,10 +117,16 @@ def test_reset_password_admin(client):
 
 def test_reset_password_solo_administrador(client):
     jefatura = {"X-Role": "jefatura_laboratorio", "X-User-Email": "jefatura@lims.local"}
-    person = client.post(
+    forbidden = client.post(
         "/api/personal",
         json={"nombre": "Campo Uno", "rol": "laboratorista_campo", "email": "campo.uno@lims.local"},
         headers=jefatura,
+    )
+    assert forbidden.status_code == 403
+    person = client.post(
+        "/api/personal",
+        json={"nombre": "Campo Uno", "rol": "laboratorista_campo", "email": "campo.uno@lims.local"},
+        headers=bearer(login(client).json()["access_token"]),
     ).json()
 
     resp = client.patch(f"/api/personal/{person['id']}/password", json={"password": "clave-campo-1"}, headers=jefatura)

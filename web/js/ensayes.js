@@ -69,6 +69,7 @@ export function renderEnsayeDetail(report) {
   const muestra = report.muestra || {};
   const manage = canManageInformes();
   const emitido = Boolean(report.file_url);
+  const approved = Number(report.avance?.aprobados || 0);
   container.innerHTML = `
     <div class="ensaye-detail-head">
       <div>
@@ -76,7 +77,7 @@ export function renderEnsayeDetail(report) {
         <p class="muted">${escapeHtml(muestra.codigo_muestra || "")} · ${escapeHtml(muestra.elemento || "")} · ${escapeHtml(report.cliente?.razon_social || "")} · ${escapeHtml(report.obra?.nombre || "")}</p>
       </div>
       <div class="row-actions">
-        <button id="emitEnsayeReportBtn" type="button">Emitir reporte</button>
+        ${manage ? `<button id="emitEnsayeReportBtn" type="button" ${approved < 1 || report.estado === "anulado" ? "disabled" : ""}>Emitir ${report.avance?.total === approved ? "informe final" : "informe parcial"}</button>` : ""}
         ${emitido ? `<a class="ensaye-link" href="${escapeHtml(report.file_url)}" target="_blank" download>Ver informe</a><a class="ensaye-link secondary" href="${escapeHtml(report.public_url || report.verify_url || "#")}" target="_blank">Ver QR publico</a>` : ""}
         ${manage && report.estado !== "anulado" && emitido ? `<button id="rectifyEnsayeReportBtn" class="secondary" type="button">Rectificar</button>` : ""}
         ${manage && report.estado !== "anulado" ? `<button id="annulEnsayeReportBtn" class="danger" type="button">Anular</button>` : ""}
@@ -142,7 +143,7 @@ export function renderEnsayeRows(specimens) {
           <td>${escapeHtml(r?.edad_real_dias ?? "")}</td>
           <td>${escapeHtml(r?.tipo_falla || "")}</td>
           <td><span class="badge ${r ? (r.estado === "aprobado" ? "good" : "warn") : ""}">${escapeHtml(r?.estado || e.estado)}</span></td>
-          <td>${r ? "" : `<button type="button" class="secondary" data-ensayar="${escapeHtml(e.id)}" data-codigo="${escapeHtml(e.codigo_especimen || e.codigo_fisico)}">Ensayar</button>`}</td>
+          <td>${r ? `${canManageInformes() && r.estado !== "aprobado" ? `<button type="button" class="secondary" data-aprobar="${escapeHtml(r.id)}">Aprobar</button>` : ""}${canManageInformes() ? `<button type="button" class="secondary" data-rectificar-resultado="${escapeHtml(r.id)}">Rectificar</button>` : ""}` : `<button type="button" class="secondary" data-ensayar="${escapeHtml(e.id)}" data-codigo="${escapeHtml(e.codigo_especimen || e.codigo_fisico)}">Ensayar</button>`}</td>
         </tr>
       `;
     })
@@ -159,6 +160,16 @@ function bindEnsayeDetailActions(reportId) {
     $("#ensayeCapture").hidden = true;
   });
   $("#ensayeSpecimensTable")?.addEventListener("click", (event) => {
+    const approve = event.target.closest("button[data-aprobar]");
+    if (approve) {
+      approveResult(approve.dataset.aprobar, reportId).catch(notifyError);
+      return;
+    }
+    const rectify = event.target.closest("button[data-rectificar-resultado]");
+    if (rectify) {
+      rectifyResult(rectify.dataset.rectificarResultado, reportId).catch(notifyError);
+      return;
+    }
     const button = event.target.closest("button[data-ensayar]");
     if (!button) return;
     $("#ensayeCaptureSpecimen").textContent = button.dataset.codigo;
@@ -170,6 +181,20 @@ function bindEnsayeDetailActions(reportId) {
     $("#ensayeCapture").hidden = false;
     $("#ensayeCapture").scrollIntoView({ behavior: "smooth", block: "center" });
   });
+}
+
+async function approveResult(resultId, reportId) {
+  await fetchJson(`/api/resultados/${resultId}/aprobar`, { method: "POST" });
+  notify("Resultado aprobado y protegido.", "success", "Aprobación");
+  await openEnsayeReport(reportId);
+}
+
+async function rectifyResult(resultId, reportId) {
+  const reason = prompt("Motivo de la rectificación del resultado:");
+  if (!reason?.trim()) return;
+  await fetchJson(`/api/resultados/${resultId}/rectificar`, { method: "POST", headers: jsonHeaders(), body: JSON.stringify({ reason: reason.trim() }) });
+  notify("Se creó una nueva revisión pendiente de aprobación.", "info", "Rectificación");
+  await openEnsayeReport(reportId);
 }
 
 export function closeEnsayeDetail() {

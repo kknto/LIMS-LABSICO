@@ -1,14 +1,14 @@
 <!-- AUTO-GENERADO por tools/analyze_project.py. NO editar a mano. -->
 # Pruebas
 
-Generado: 2026-08-21T11:27:36-05:00  
+Generado: 2026-09-09T12:35:34-05:00
 Regenerar con: `python tools/analyze_project.py --all --report`
 
 ---
 
 ## Pruebas
 
-Tests backend: **65** | Tests UI (Playwright): **30**
+Tests backend: **69** | Tests UI (Playwright): **31**
 
 ### Backend
 
@@ -76,6 +76,10 @@ Tests backend: **65** | Tests UI (Playwright): **30**
 | `test_close_calibration_updates_inventory_and_availability` | `tests/test_lims_flow.py` | `GET /api/inventario; POST /api/inventario` |
 | `test_expired_calibrated_mold_is_excluded_from_bootstrap_and_sync` | `tests/test_lims_flow.py` | `GET /api/catalogs/bootstrap; POST /api/inventario; POST /api/sync/batches` |
 | `test_inventory_alerts_include_calibration_and_overdue_maintenance` | `tests/test_lims_flow.py` | `GET /api/inventario/alertas; POST /api/inventario` |
+| `test_field_user_cannot_escalate_personal_by_rest_or_sync` | `tests/test_pilot_compression.py` | `POST /api/personal; POST /api/sync/batches` |
+| `test_sync_rejects_reused_op_id_with_different_payload` | `tests/test_pilot_compression.py` | `POST /api/sync/batches` |
+| `test_evidence_upload_is_idempotent_and_hash_verified` | `tests/test_pilot_compression.py` | `—` |
+| `test_partial_report_requires_approval_and_keeps_historical_versions` | `tests/test_pilot_compression.py` | `POST /api/ensayes/reportes` |
 | `test_sync_reuses_remision_within_batch` | `tests/test_remision_reuse.py` | `GET /api/muestras; GET /api/remisiones; POST /api/sync/batches` |
 | `test_sync_retry_duplicate_remision_is_reused` | `tests/test_remision_reuse.py` | `GET /api/remisiones; POST /api/sync/batches` |
 | `test_duplicate_remision_endpoint_returns_409_with_existing_id` | `tests/test_remision_reuse.py` | `GET /api/remisiones; POST /api/remisiones; POST /api/sync/batches` |
@@ -112,3 +116,4 @@ Tests backend: **65** | Tests UI (Playwright): **30**
 - `checklist de cierre se actualiza conforme se completa la captura` (`tests/ui_muestreo.spec.js`)
 - `alerta de revenimiento advierte cuando el valor obtenido sale de tolerancia` (`tests/ui_muestreo.spec.js`)
 - `resumen de tiempos calcula duraciones al capturar la logistica` (`tests/ui_muestreo.spec.js`)
+- `fotografía y borrador sobreviven reapertura sin red con Service Worker` (`tests/ui_offline_pilot.spec.js`)

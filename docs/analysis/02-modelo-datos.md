@@ -1,22 +1,22 @@
 <!-- AUTO-GENERADO por tools/analyze_project.py. NO editar a mano. -->
 # Modelo de datos
 
-Generado: 2026-08-21T11:27:36-05:00  
+Generado: 2026-09-09T12:35:34-05:00
 Regenerar con: `python tools/analyze_project.py --all --report`
 
 ---
 
 ## Modelo de datos
 
-Tablas: **30** | Enums: **21** | Índices: **17**
+Tablas: **32** | Enums: **21** | Índices: **18**
 
 ### Tablas
 
 | Clase | Tabla | Columnas | Relaciones | Constraints |
 |---|---|---|---|---|
-| `Cliente` | `clientes` | 10 | 0 | no |
-| `Obra` | `obras` | 8 | 0 | sí |
-| `Personal` | `personal` | 12 | 0 | no |
+| `Cliente` | `clientes` | 11 | 0 | no |
+| `Obra` | `obras` | 9 | 0 | sí |
+| `Personal` | `personal` | 13 | 0 | no |
 | `UserSession` | `user_sessions` | 10 | 0 | no |
 | `Concretera` | `concreteras` | 4 | 0 | no |
 | `Remision` | `remisiones` | 20 | 0 | sí |
@@ -27,20 +27,22 @@ Tablas: **30** | Enums: **21** | Índices: **17**
 | `MuestraCampo` | `muestras_campo` | 29 | 0 | sí |
 | `TiemposLogistica` | `tiempos_logistica` | 6 | 0 | sí |
 | `EspecificacionMezcla` | `especificaciones_mezcla` | 17 | 0 | sí |
-| `Especimen` | `especimenes` | 19 | 0 | sí |
+| `Especimen` | `especimenes` | 20 | 0 | sí |
 | `AsignacionMoldeEspecimen` | `asignaciones_molde_especimen` | 11 | 0 | no |
 | `MovimientoInventario` | `movimientos_inventario` | 9 | 0 | no |
 | `MantenimientoInventario` | `mantenimientos_inventario` | 14 | 0 | no |
 | `MuestraEquipoUso` | `muestra_equipo_uso` | 8 | 0 | sí |
 | `MovimientoEspecimen` | `movimientos_especimen` | 9 | 0 | no |
-| `ResultadoEnsaye` | `resultados_ensaye` | 18 | 0 | sí |
-| `EvidenciaDigital` | `evidencias_digitales` | 10 | 0 | sí |
-| `Informe` | `informes` | 17 | 0 | no |
+| `ResultadoEnsaye` | `resultados_ensaye` | 26 | 0 | sí |
+| `EvidenciaDigital` | `evidencias_digitales` | 11 | 0 | sí |
+| `Informe` | `informes` | 18 | 0 | no |
+| `InformeVersion` | `informe_versiones` | 13 | 0 | sí |
+| `FolioCounter` | `folio_counters` | 2 | 0 | no |
 | `ConfiguracionLab` | `configuracion_lab` | 13 | 0 | no |
 | `Alerta` | `alertas` | 13 | 0 | no |
 | `AuditLog` | `audit_log` | 12 | 0 | no |
 | `ReglaEdadEnsaye` | `reglas_edad_ensaye` | 7 | 0 | sí |
-| `SyncOperation` | `sync_operations` | 10 | 0 | sí |
+| `SyncOperation` | `sync_operations` | 11 | 0 | sí |
 | `ImportacionCsv` | `importaciones_csv` | 20 | 0 | no |
 | `ImportacionFila` | `importacion_filas` | 11 | 0 | sí |
 | `ImportacionMapeoLegacy` | `importacion_mapeos_legacy` | 11 | 0 | sí |
@@ -78,6 +80,7 @@ Tablas: **30** | Enums: **21** | Índices: **17**
 - `idx_especimen_codigo_especimen`
 - `idx_remisiones_estado_fecha`
 - `idx_resultados_fecha`
+- `uq_resultado_actual`
 - `idx_alertas_estado`
 - `idx_audit_entidad`
 - `idx_inventario_estado_categoria`

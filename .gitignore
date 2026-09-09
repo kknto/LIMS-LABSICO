@@ -20,6 +20,7 @@ data/*.db
 data/*.db-journal
 data/*.log
 data/reports/*
+backups/
 
 # Análisis (índice cacheado regenerable; los reportes SÍ se versionan)
 .analysis/*.json

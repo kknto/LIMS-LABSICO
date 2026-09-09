@@ -211,8 +211,10 @@ export function findRemisionDuplicate(numero, cliente, obra, options = {}) {
   for (const item of state.remisionRows) {
     if (item.is_active === false || item.estado === "anulada") continue;
     if (normalizeText(item.numero_remision || "") !== normalized) continue;
-    const obraMatch = item.obra_id === obra.id || item.obra_local_id === obra.local_id || item.obra_local_id === rowKey(obra);
-    const clienteMatch = cliente && (item.cliente_id === cliente.id || item.cliente_local_id === cliente.local_id || item.cliente_local_id === rowKey(cliente));
+    const obraKeys = [obra.id, obra.local_id, rowKey(obra)].filter(Boolean);
+    const clienteKeys = cliente ? [cliente.id, cliente.local_id, rowKey(cliente)].filter(Boolean) : [];
+    const obraMatch = [item.obra_id, item.obra_local_id].filter(Boolean).some((key) => obraKeys.includes(key));
+    const clienteMatch = [item.cliente_id, item.cliente_local_id].filter(Boolean).some((key) => clienteKeys.includes(key));
     if (!obraMatch || !clienteMatch) continue;
     const itemConcretera = normalizeText(item.concretera || item.concretera_nombre || "");
     if (concretera && itemConcretera && itemConcretera !== concretera) continue;
@@ -226,7 +228,7 @@ export function findRemisionDuplicate(numero, cliente, obra, options = {}) {
 export async function loadClientCatalog() {
   let payload = null;
   try {
-    const response = await fetch("/api/clientes?include_obras=true");
+    const response = await fetch("/api/clientes?include_obras=true", { headers: authHeaders() });
     if (!response.ok) throw new Error("catalog_unavailable");
     payload = await response.json();
     localStorage.setItem(catalogClientCacheKey, JSON.stringify(payload));
@@ -249,7 +251,7 @@ export async function loadClientCatalog() {
 export async function loadPeopleCatalog() {
   let payload = null;
   try {
-    const response = await fetch("/api/personal?rol=laboratorista_campo,tecnico_laboratorio");
+    const response = await fetch("/api/personal?rol=laboratorista_campo,tecnico_laboratorio", { headers: authHeaders() });
     if (!response.ok) throw new Error("personal_unavailable");
     payload = await response.json();
   } catch {
@@ -264,7 +266,7 @@ export async function loadPeopleCatalog() {
 export async function loadRemisionCatalog() {
   let payload = null;
   try {
-    const response = await fetch("/api/remisiones");
+    const response = await fetch("/api/remisiones", { headers: authHeaders() });
     if (!response.ok) throw new Error("remisiones_unavailable");
     payload = await response.json();
   } catch {

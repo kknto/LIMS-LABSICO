@@ -394,6 +394,7 @@ def create_sample_from_payload(db: Session, data: dict, device_id: str | None = 
         db.add(
             m.EvidenciaDigital(
                 muestra_id=muestra.id,
+                client_local_id=evidencia.get("client_local_id") or evidencia.get("local_id"),
                 tipo=as_enum(m.EvidenciaTipo, evidencia.get("tipo"), m.EvidenciaTipo.otro),
                 storage_key=evidencia.get("storage_key") or f"offline/{local_id}/{uuid.uuid4()}",
                 mime_type=evidencia.get("mime_type") or "application/octet-stream",
@@ -439,25 +440,30 @@ def move_specimen(db: Session, specimen: m.Especimen, ubicacion: m.UbicacionLabo
 
 def calculate_result(specimen: m.Especimen, data: dict) -> dict:
     tipo = as_enum(m.TipoEnsaye, data.get("tipo_ensaye"), m.TipoEnsaye.compresion)
+    if tipo != m.TipoEnsaye.compresion:
+        raise HTTPException(status_code=422, detail="El piloto solo admite ensayes de compresión")
     carga = decimal_or_none(data.get("carga_maxima_kgf"))
-    resistencia = decimal_or_none(data.get("resistencia_kg_cm2"))
-    modulo = decimal_or_none(data.get("modulo_ruptura_kg_cm2"))
-    if tipo == m.TipoEnsaye.compresion and resistencia is None and carga is not None:
-        area = specimen.tipo_molde.area_cm2
-        if area is None or float(area) <= 0:
-            raise HTTPException(status_code=422, detail="El molde no tiene area para calcular compresion")
-        resistencia = Decimal(str(float(carga) / float(area))).quantize(Decimal("0.01"))
+    masa = decimal_or_none(data.get("masa_kg"))
+    if carga is None or carga <= 0:
+        raise HTTPException(status_code=422, detail="La carga máxima debe ser mayor que cero y expresarse en kgf")
+    if masa is not None and masa <= 0:
+        raise HTTPException(status_code=422, detail="La masa debe ser mayor que cero")
+    area = specimen.tipo_molde.area_cm2
+    if area is None or float(area) <= 0:
+        raise HTTPException(status_code=422, detail="El molde no tiene área para calcular compresión")
+    resistencia = Decimal(str(float(carga) / float(area))).quantize(Decimal("0.01"))
     fecha_ensaye = parse_dt(data.get("fecha_ensaye")) or datetime.now(LOCAL_TZ)
-    edad_real = decimal_or_none(data.get("edad_real_dias"))
-    if edad_real is None:
-        edad_real = Decimal(str((fecha_ensaye - parse_dt(specimen.fecha_muestreo_base)).total_seconds() / 86400)).quantize(Decimal("0.001"))
+    if fecha_ensaye < parse_dt(specimen.fecha_muestreo_base):
+        raise HTTPException(status_code=422, detail="La fecha de ensaye no puede ser anterior al muestreo")
+    edad_real = Decimal(str((fecha_ensaye - parse_dt(specimen.fecha_muestreo_base)).total_seconds() / 86400)).quantize(Decimal("0.001"))
     return {
         "tipo_ensaye": tipo,
         "fecha_ensaye": fecha_ensaye,
-        "masa_kg": decimal_or_none(data.get("masa_kg")),
+        "masa_kg": masa,
         "carga_maxima_kgf": carga,
         "resistencia_kg_cm2": resistencia,
-        "modulo_ruptura_kg_cm2": modulo,
+        "modulo_ruptura_kg_cm2": None,
+        "area_cm2": area,
         "edad_real_dias": edad_real,
     }
 

@@ -1,6 +1,7 @@
 import { $, $$ } from "../dom.js";
 import { state } from "../shared/state.js";
 import { addSpecimen } from "./especimenes.js";
+import { idbPut, idbDelete, getEvidenceBlob } from "../offline-db.js";
 
 const draftKey = "lims.muestreoDraft";
 const statusIds = { foto: "#photoStatus", firma_residente: "#residentSignatureStatus", firma_laboratorista: "#labSignatureStatus" };
@@ -46,6 +47,7 @@ export function saveDraft() {
     const draft = serializeDraft();
     if (!draft) return;
     localStorage.setItem(draftKey, JSON.stringify(draft));
+    idbPut("drafts", "muestreo", draft).catch(() => {});
   }, 600);
 }
 
@@ -56,6 +58,7 @@ export function bindDraftAutoSave() {
 
 export function clearDraft() {
   localStorage.removeItem(draftKey);
+  idbDelete("drafts", "muestreo").catch(() => {});
   const banner = $("#draftBanner");
   if (banner) banner.hidden = true;
 }
@@ -110,8 +113,10 @@ export function restoreDraft() {
   if (draft.evidence?.foto) {
     state.evidenceState.foto = draft.evidence.foto;
     const preview = $("#photoPreview");
-    if (preview) preview.innerHTML = '<div class="muted">Foto pendiente de re-captura</div>';
-    updateEvidenceStatus("foto", "pending", "re-capturar");
+    getEvidenceBlob(draft.evidence.foto.client_local_id).then((blob) => {
+      if (blob && preview) preview.innerHTML = `<img alt="Foto de campo" src="${URL.createObjectURL(blob)}" />`;
+      updateEvidenceStatus("foto", blob ? "pending" : "bad", blob ? "restaurada del borrador" : "archivo local faltante");
+    }).catch(() => updateEvidenceStatus("foto", "bad", "archivo local faltante"));
   }
   const banner = $("#draftBanner");
   if (banner) {

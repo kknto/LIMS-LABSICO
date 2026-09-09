@@ -11,6 +11,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 import unicodedata
+import os
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
@@ -55,14 +56,18 @@ def seed_catalogs(db: Session):
         if not db.scalar(select(m.ReglaEdadEnsaye).where(m.ReglaEdadEnsaye.tipo_ensaye == tipo, m.ReglaEdadEnsaye.edad_dias == edad)):
             db.add(m.ReglaEdadEnsaye(tipo_ensaye=tipo, edad_dias=edad, tolerancia_despues_min=despues))
 
-    admin = db.scalar(select(m.Personal).where(m.Personal.email == "admin@lims.local"))
-    if not admin:
+    demo_seed = os.getenv("LIMS_SEED_DEMO", "").lower() in {"1", "true", "yes"}
+    admin_email = os.getenv("LIMS_BOOTSTRAP_ADMIN_EMAIL", "admin@lims.local" if demo_seed else "")
+    admin_password = os.getenv("LIMS_BOOTSTRAP_ADMIN_PASSWORD", "admin123" if demo_seed else "")
+    admin = db.scalar(select(m.Personal).where(m.Personal.email == admin_email)) if admin_email else None
+    if admin_email and admin_password and not admin:
         admin = m.Personal(nombre="Administrador LIMS", rol=m.PersonalRol.administrador, email="admin@lims.local")
-        admin.password_hash = hash_password("admin123")
+        admin.email = admin_email
+        admin.password_hash = hash_password(admin_password)
         admin.must_change_password = True
         db.add(admin)
-    elif not admin.password_hash:
-        admin.password_hash = hash_password("admin123")
+    elif admin and admin_password and not admin.password_hash:
+        admin.password_hash = hash_password(admin_password)
         admin.must_change_password = True
     if not db.scalar(select(m.EquipoLaboratorio).where(m.EquipoLaboratorio.codigo == "PRENSA-01")):
         db.add(

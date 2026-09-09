@@ -9,10 +9,10 @@ import { bindDailyBreakReportUi, loadDailyBreakReport } from "./js/rupturas.js";
 import { bindEnsayeUi, loadEnsayeReports } from "./js/ensayes.js";
 import { analyzeCsvImport, downloadCsvErrors, executeCsvImport, previewCsvImport, renderCsvImport } from "./js/migracion.js";
 import { changeAlertState, dashboardTargetTab, loadOperationSummary, renderOperationSummary } from "./js/tablero.js";
-import { openRemisionTrace, searchTraceability } from "./js/trazabilidad.js";
+import { openRemisionTrace, searchTraceability, receiveTraceSpecimen, releaseTraceSpecimen, readyTraceSpecimen } from "./js/trazabilidad.js";
 import { state } from "./js/shared/state.js";
 import { setText } from "./js/shared/ui.js";
-import { loadQueue, saveQueue, uuid } from "./js/store.js";
+import { getDeviceId, hydrateOfflineState, loadQueue, saveQueue, uuid } from "./js/store.js";
 import { notify, notifyError } from "./js/toast.js";
 import { printSampleLabels, refreshServerData, renderQueue, setNetworkStatus, syncPending, updateInventoryNotice } from "./js/shared/sync.js";
 
@@ -78,6 +78,12 @@ function bindOperationUi() {
     }
   });
   $("#traceResult")?.addEventListener("click", (event) => {
+    const receiveButton = event.target.closest("button[data-receive-specimen]");
+    if (receiveButton) return receiveTraceSpecimen(receiveButton.dataset.receiveSpecimen).catch(notifyError);
+    const releaseButton = event.target.closest("button[data-release-specimen]");
+    if (releaseButton) return releaseTraceSpecimen(releaseButton.dataset.releaseSpecimen).catch(notifyError);
+    const readyButton = event.target.closest("button[data-ready-specimen]");
+    if (readyButton) return readyTraceSpecimen(readyButton.dataset.readySpecimen).catch(notifyError);
     const remisionButton = event.target.closest("button[data-open-remision]");
     const labelButton = event.target.closest("button[data-print-trace-label]");
     const sampleLabelButton = event.target.closest("button[data-print-sample-from-trace]");
@@ -112,6 +118,8 @@ let appStarted = false;
 async function startApp() {
   if (appStarted) return;
   appStarted = true;
+  getDeviceId();
+  await hydrateOfflineState();
   try {
     const response = await fetch("/api/catalogs/bootstrap", { headers: authHeaders() });
     state.catalogCache = normalizeCatalogs(await response.json());
@@ -161,15 +169,16 @@ async function startApp() {
       const sample = await buildSample(event.currentTarget);
       const remisionReused = state.lastSampleRemisionReused;
       const queue = loadQueue();
-      queue.unshift({ batch_id: uuid(), op_id: uuid(), sample, status: "pending", created_at: new Date().toISOString() });
+      const currentOpId = uuid();
+      queue.unshift({ batch_id: uuid(), op_id: currentOpId, sample, status: "pending", created_at: new Date().toISOString() });
       saveQueue(queue);
       clearDraft();
       renderQueue();
       const syncResult = await syncPending();
       resetMuestreoForm();
-      const synced = (syncResult?.synced || [])[0];
-      const failed = (syncResult?.failed || []).length;
-      const conflicts = (syncResult?.conflicts || []).length;
+      const synced = (syncResult?.synced || []).find((item) => item.op_id === currentOpId && item.local_id === sample.local_id);
+      const failed = Number(syncResult?.failed || 0);
+      const conflicts = Number(syncResult?.conflicts || 0);
       if (synced) {
         state.lastClosedSampleId = synced.server_id || null;
         showLastSampleConfirmation(synced.folio, synced.codigo_muestra);

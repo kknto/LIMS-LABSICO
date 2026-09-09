@@ -9,6 +9,24 @@ import { state } from "./state.js";
 import { setText } from "./ui.js";
 import { getDeviceId, loadQueue, saveQueue } from "../store.js";
 import { notifyError } from "../toast.js";
+import { getEvidenceBlob, deleteEvidenceBlob } from "../offline-db.js";
+
+let activeSync = null;
+
+async function uploadEvidence(sampleId, evidence) {
+  if (!evidence.client_local_id) throw new Error(`Evidencia ${evidence.tipo} sin identificador local`);
+  const blob = await getEvidenceBlob(evidence.client_local_id);
+  if (!blob) throw new Error(`Archivo local faltante: ${evidence.tipo}`);
+  const form = new FormData();
+  form.append("tipo", evidence.tipo);
+  form.append("sha256", evidence.sha256);
+  form.append("file", blob, evidence.metadata?.filename || `${evidence.tipo}.png`);
+  const response = await fetch(`/api/muestras/${sampleId}/evidencias/${evidence.client_local_id}`, { method: "PUT", headers: authHeaders(), body: form });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(body?.detail || `No se pudo subir ${evidence.tipo}`);
+  await deleteEvidenceBlob(evidence.client_local_id);
+  return body;
+}
 
 export function renderQueue() {
   const queue = loadQueue();
@@ -23,7 +41,7 @@ export function renderQueue() {
   renderOperationSummary(state.operationSummary);
 }
 
-export async function syncPending() {
+async function performSync() {
   const summary = { synced: [], failed: 0, conflicts: 0 };
   try {
     await syncCatalogPending();
@@ -79,11 +97,20 @@ export async function syncPending() {
         const inventoryConflict = conflict?.conflicts?.[0];
         throw new Error(inventoryConflict ? `${inventoryConflict.error}: ${inventoryConflict.inventario_item_codigo}` : body.detail || conflict?.error || "sync_failed");
       }
-      item.status = "synced";
       item.server_id = body.results[0]?.server_id;
       item.folio = body.results[0]?.folio;
+      item.uploaded_evidence = Array.isArray(item.uploaded_evidence) ? item.uploaded_evidence : [];
+      for (const evidence of item.sample.evidencias || []) {
+        if (item.uploaded_evidence.includes(evidence.client_local_id)) continue;
+        await uploadEvidence(item.server_id, evidence);
+        item.uploaded_evidence.push(evidence.client_local_id);
+        saveQueue(queue);
+      }
+      item.status = "synced";
       localStorage.setItem("lims.serverCursor", body.server_cursor);
       summary.synced.push({
+        op_id: item.op_id,
+        local_id: item.sample.local_id,
         server_id: body.results[0]?.server_id,
         folio: body.results[0]?.folio,
         codigo_muestra: body.results[0]?.codigo_muestra,
@@ -91,7 +118,7 @@ export async function syncPending() {
     } catch (error) {
       item.status = "failed";
       item.error = error.message;
-      if (/conflict/i.test(error.message)) {
+      if (/conflict|conflicto/i.test(error.message)) {
         item.conflict = true;
         summary.conflicts += 1;
       } else {
@@ -103,6 +130,13 @@ export async function syncPending() {
   renderQueue();
   await refreshServerData();
   return summary;
+}
+
+export async function syncPending() {
+  if (activeSync) return activeSync;
+  const run = () => performSync();
+  activeSync = navigator.locks?.request ? navigator.locks.request("lims-sync", run) : run();
+  try { return await activeSync; } finally { activeSync = null; }
 }
 
 export function printSampleLabels(sampleId) {

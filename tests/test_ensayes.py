@@ -14,6 +14,17 @@ def _create_muestra(client, local_id="ensayes-sample-1"):
     return resp.json()["results"][0]["server_id"]
 
 
+def _capture_approve_first(client, report):
+    specimen = report["especimenes"][0]
+    received = client.post(f"/api/especimenes/{specimen['id']}/recepcion", json={"ubicacion_codigo": "RUPTURA"}, headers=auth("tecnico_laboratorio"))
+    assert received.status_code == 200
+    result = client.post(f"/api/especimenes/{specimen['id']}/ensaye", json={"tipo_ensaye": "compresion", "masa_kg": 12.345, "carga_maxima_kgf": 45000, "tipo_falla": "Cono"}, headers=auth("tecnico_laboratorio"))
+    assert result.status_code == 200
+    approved = client.post(f"/api/resultados/{result.json()['id']}/aprobar", headers=auth("jefatura_laboratorio"))
+    assert approved.status_code == 200
+    return result.json()
+
+
 def test_ensaye_report_create_and_headers(client):
     muestra_id = _create_muestra(client)
 
@@ -52,6 +63,7 @@ def test_ensaye_report_refleja_resultados(client):
     client.post("/api/jobs/mark-ready", headers=auth("tecnico_laboratorio"))
 
     first = specimens[0]
+    client.post(f"/api/especimenes/{first['id']}/recepcion", json={"ubicacion_codigo": "RUPTURA"}, headers=auth("tecnico_laboratorio"))
     ensaye = client.post(
         f"/api/especimenes/{first['id']}/ensaye",
         json={
@@ -103,6 +115,8 @@ def test_ensaye_report_emitido_descarga_archivo(client):
     pendiente = client.get(f"/api/ensayes/reportes/{report['id']}/archivo")
     assert pendiente.status_code == 404
 
+    _capture_approve_first(client, report)
+
     emitido = client.post(f"/api/informes/{report['id']}/emitir", headers=auth("jefatura_laboratorio"))
     assert emitido.status_code == 200
 
@@ -126,6 +140,7 @@ def test_ensaye_report_emitido_descarga_archivo(client):
 def test_informe_anular_y_verificacion_publica(client):
     muestra_id = _create_muestra(client, "ensayes-sample-anular")
     report = client.post("/api/ensayes/reportes", json={"muestra_id": muestra_id}, headers=auth("jefatura_laboratorio")).json()
+    _capture_approve_first(client, report)
     emitido = client.post(f"/api/informes/{report['id']}/emitir", headers=auth("jefatura_laboratorio"))
     assert emitido.status_code == 200
     assert emitido.json()["estado"] == "emitido"
@@ -134,7 +149,7 @@ def test_informe_anular_y_verificacion_publica(client):
     assert verify.status_code == 200
     body = verify.json()
     assert body["vigente"] is True
-    assert body["estado"] == "emitido"
+    assert body["estado"] == "vigente"
     assert body["version"] == 1
     assert body["laboratorio"]["nombre"]
 
@@ -170,6 +185,7 @@ def test_informe_anular_y_verificacion_publica(client):
 def test_informe_rectificar_versiona_pdf(client):
     muestra_id = _create_muestra(client, "ensayes-sample-rectificar")
     report = client.post("/api/ensayes/reportes", json={"muestra_id": muestra_id}, headers=auth("jefatura_laboratorio")).json()
+    _capture_approve_first(client, report)
 
     borrador = client.post(f"/api/informes/{report['id']}/rectificar", json={"reason": "aun es borrador"}, headers=auth("jefatura_laboratorio"))
     assert borrador.status_code == 409
@@ -195,5 +211,5 @@ def test_informe_rectificar_versiona_pdf(client):
     verify = client.get(data["verify_url"])
     assert verify.status_code == 200
     assert verify.json()["vigente"] is True
-    assert verify.json()["estado"] == "rectificado"
+    assert verify.json()["estado"] == "vigente"
     assert verify.json()["version"] == 2

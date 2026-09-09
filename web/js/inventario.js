@@ -78,7 +78,7 @@ export function renderMaintenanceItemOptions() {
 }
 
 export async function loadInventory() {
-  const [inventoryRes, alertsRes] = await Promise.all([fetch("/api/inventario"), fetch("/api/inventario/alertas")]);
+  const [inventoryRes, alertsRes] = await Promise.all([fetch("/api/inventario", { headers: authHeaders() }), fetch("/api/inventario/alertas", { headers: authHeaders() })]);
   const inventoryPayload = await inventoryRes.json();
   const alertsPayload = await alertsRes.json();
   state.inventoryRows = Array.isArray(inventoryPayload) ? inventoryPayload : [];

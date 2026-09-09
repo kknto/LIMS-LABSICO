@@ -16,6 +16,14 @@ LOCAL_STORAGE_DIR = Path(os.getenv("STORAGE_DIR", "data/reports"))
 _s3_client = None
 
 
+def _safe_local_path(key: str) -> Path:
+    root = LOCAL_STORAGE_DIR.resolve()
+    path = (root / key).resolve()
+    if path != root and root not in path.parents:
+        raise ValueError("Ruta de almacenamiento inválida")
+    return path
+
+
 def _get_s3_client():
     global _s3_client
     if _s3_client is None:
@@ -35,7 +43,7 @@ def storage_save(key: str, data: bytes, content_type: str | None = None) -> str:
         extra = {"ContentType": content_type} if content_type else {}
         _get_s3_client().put_object(Bucket=os.getenv("S3_BUCKET"), Key=key, Body=data, **extra)
         return key
-    path = LOCAL_STORAGE_DIR / key
+    path = _safe_local_path(key)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
     return str(path)
@@ -50,7 +58,10 @@ def storage_open(key: str) -> bytes | None:
             return obj["Body"].read()
         except Exception:
             return None
-    path = Path(key)
+    path = Path(key).resolve()
+    root = LOCAL_STORAGE_DIR.resolve()
+    if path != root and root not in path.parents:
+        return None
     if not path.exists():
         return None
     return path.read_bytes()
@@ -74,6 +85,9 @@ def storage_remove(key: str) -> None:
         except Exception:
             pass
         return
-    path = Path(key)
+    path = Path(key).resolve()
+    root = LOCAL_STORAGE_DIR.resolve()
+    if path != root and root not in path.parents:
+        return
     if path.exists():
         path.unlink(missing_ok=True)

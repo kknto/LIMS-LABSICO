@@ -1,4 +1,5 @@
 import { getToken, handleUnauthorized } from "./auth.js";
+import { saveOfflineSnapshot, getOfflineSnapshot } from "./offline-db.js";
 
 export async function fetchJson(url, options = {}) {
   const headers = new Headers(options.headers || {});
@@ -6,7 +7,16 @@ export async function fetchJson(url, options = {}) {
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
-  const response = await fetch(url, { ...options, headers });
+  let response;
+  try {
+    response = await fetch(url, { ...options, headers });
+  } catch (error) {
+    if ((options.method || "GET").toUpperCase() === "GET" && !url.startsWith("/api/auth/")) {
+      const cached = await getOfflineSnapshot(url).catch(() => null);
+      if (cached) return cached.value;
+    }
+    throw error;
+  }
   if (response.status === 401 && !url.startsWith("/api/auth/")) {
     handleUnauthorized();
     throw new Error("Sesión expirada");
@@ -14,6 +24,9 @@ export async function fetchJson(url, options = {}) {
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     throw new Error(data?.detail || data?.error || `HTTP ${response.status}`);
+  }
+  if ((options.method || "GET").toUpperCase() === "GET" && !url.startsWith("/api/auth/")) {
+    saveOfflineSnapshot(url, data).catch(() => {});
   }
   return data;
 }
