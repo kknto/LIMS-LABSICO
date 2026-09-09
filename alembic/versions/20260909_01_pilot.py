@@ -103,7 +103,7 @@ def upgrade():
     inspector = sa.inspect(bind)
     if not inspector.has_table("folio_counters"):
         op.create_table("folio_counters", sa.Column("key", sa.String(160), primary_key=True), sa.Column("value", sa.Integer(), nullable=False, server_default="0"))
-    if not inspector.has_table("informe_versiones"):
+    if inspector.has_table("informes") and not inspector.has_table("informe_versiones"):
         op.create_table(
             "informe_versiones", sa.Column("id", sa.String(36), primary_key=True), sa.Column("informe_id", sa.String(36), sa.ForeignKey("informes.id"), nullable=False),
             sa.Column("version", sa.Integer(), nullable=False), sa.Column("tipo", sa.String(20), nullable=False), sa.Column("estado", sa.String(40), nullable=False),
